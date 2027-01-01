@@ -18,38 +18,21 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("cash_bank", sa.Numeric(15, 2), nullable=False, server_default="0"),
-    )
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("investments", sa.Numeric(15, 2), nullable=False, server_default="0"),
-    )
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("real_estate", sa.Numeric(15, 2), nullable=False, server_default="0"),
-    )
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("loan_balances", sa.Numeric(15, 2), nullable=False, server_default="0"),
-    )
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("net_contributions", sa.Numeric(15, 2), nullable=False, server_default="0"),
-    )
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("market_movement", sa.Numeric(15, 2), nullable=False, server_default="0"),
-    )
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("allocation_json", sa.Text(), nullable=True),
-    )
-    op.add_column(
-        "net_worth_snapshots",
-        sa.Column("snapshot_type", sa.String(), nullable=False, server_default="manual"),
-    )
+    conn = op.get_bind()
+    existing = {c["name"] for c in sa.inspect(conn).get_columns("net_worth_snapshots")}
+    for col_name in ("cash_bank", "investments", "real_estate", "loan_balances", "net_contributions", "market_movement"):
+        if col_name not in existing:
+            op.add_column(
+                "net_worth_snapshots",
+                sa.Column(col_name, sa.Numeric(15, 2), nullable=False, server_default="0"),
+            )
+    if "allocation_json" not in existing:
+        op.add_column("net_worth_snapshots", sa.Column("allocation_json", sa.Text(), nullable=True))
+    if "snapshot_type" not in existing:
+        op.add_column(
+            "net_worth_snapshots",
+            sa.Column("snapshot_type", sa.String(), nullable=False, server_default="manual"),
+        )
 
 
 def downgrade() -> None:

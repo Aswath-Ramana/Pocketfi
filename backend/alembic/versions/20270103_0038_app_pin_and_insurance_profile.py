@@ -18,19 +18,25 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("profiles", sa.Column("app_pin_hash", sa.String(), nullable=True))
-    op.add_column(
-        "profiles",
-        sa.Column("app_pin_enabled", sa.Boolean(), nullable=False, server_default="false"),
-    )
-    op.add_column(
-        "profiles",
-        sa.Column("term_cover_amount", sa.Numeric(15, 2), nullable=True),
-    )
-    op.add_column(
-        "profiles",
-        sa.Column("health_cover_amount", sa.Numeric(15, 2), nullable=True),
-    )
+    conn = op.get_bind()
+    existing = {c["name"] for c in sa.inspect(conn).get_columns("profiles")}
+    if "app_pin_hash" not in existing:
+        op.add_column("profiles", sa.Column("app_pin_hash", sa.String(), nullable=True))
+    if "app_pin_enabled" not in existing:
+        op.add_column(
+            "profiles",
+            sa.Column("app_pin_enabled", sa.Boolean(), nullable=False, server_default="false"),
+        )
+    if "term_cover_amount" not in existing:
+        op.add_column(
+            "profiles",
+            sa.Column("term_cover_amount", sa.Numeric(15, 2), nullable=True),
+        )
+    if "health_cover_amount" not in existing:
+        op.add_column(
+            "profiles",
+            sa.Column("health_cover_amount", sa.Numeric(15, 2), nullable=True),
+        )
 
 
 def downgrade() -> None:

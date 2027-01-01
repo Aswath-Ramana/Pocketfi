@@ -18,18 +18,23 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "billing_pricing_config",
-        sa.Column("founder_seat_cap", sa.Integer(), nullable=False, server_default="500"),
-    )
-    op.add_column(
-        "billing_pricing_config",
-        sa.Column("founder_seats_claimed", sa.Integer(), nullable=False, server_default="0"),
-    )
-    op.add_column(
-        "billing_pricing_config",
-        sa.Column("founder_monthly_ai_credits", sa.Integer(), nullable=False, server_default="250"),
-    )
+    conn = op.get_bind()
+    existing = {c["name"] for c in sa.inspect(conn).get_columns("billing_pricing_config")}
+    if "founder_seat_cap" not in existing:
+        op.add_column(
+            "billing_pricing_config",
+            sa.Column("founder_seat_cap", sa.Integer(), nullable=False, server_default="500"),
+        )
+    if "founder_seats_claimed" not in existing:
+        op.add_column(
+            "billing_pricing_config",
+            sa.Column("founder_seats_claimed", sa.Integer(), nullable=False, server_default="0"),
+        )
+    if "founder_monthly_ai_credits" not in existing:
+        op.add_column(
+            "billing_pricing_config",
+            sa.Column("founder_monthly_ai_credits", sa.Integer(), nullable=False, server_default="250"),
+        )
 
 
 def downgrade() -> None:
