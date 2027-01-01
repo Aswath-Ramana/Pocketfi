@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -9,11 +9,15 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.core.entitlements import consume_usage_quota, get_entitlements_summary
 from app.models.user import Profile
-from app.services.privacy_service import read_preferences
 from app.services.admin_billing_service import log_ai_usage
 from app.models.events import ArthurAIAuditLog
+from app.services.arthur import (
+    build_audit_record,
+    build_periodic_review,
+    policy_check,
+    prepare_arthur_pipeline,
+)
 from app.services.arthur_context_service import ARTHUR_DISCLAIMER
-from app.services.financial_context_service import build_canonical_financial_context
 from app.services.llm_service import get_arthur_ai_response
 
 router = APIRouter(prefix="/ai", tags=["Arthur AI Fiduciary Advisor"])
@@ -21,6 +25,23 @@ router = APIRouter(prefix="/ai", tags=["Arthur AI Fiduciary Advisor"])
 
 class FounderUpgradeRequest(BaseModel):
     founder_code: str | None = None
+
+
+@router.get("/review")
+def get_periodic_review(
+    period: str = Query(default="monthly", pattern="^(daily|weekly|monthly)$"),
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return a deterministic, zero-LLM periodic financial review summary."""
+    user_id = current_user["user_id"]
+    prof = db.query(Profile).filter(Profile.user_id == user_id).first()
+    if not prof:
+        raise HTTPException(status_code=404, detail="User profile not found.")
+    try:
+        return build_periodic_review(db, user_id, period=period)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.post("/arthur-chat")
@@ -36,46 +57,44 @@ async def arthur_chat(
 
     purpose = (payload.get("purpose") or "arthur_chat").strip()
     include_transactions = bool(payload.get("include_transactions", True))
+    token_budget = payload.get("token_budget")
 
     def _prepare_context():
         prof = db.query(Profile).filter(Profile.user_id == user_id).first()
         if not prof:
             raise HTTPException(status_code=404, detail="User profile not found.")
         usage_res = consume_usage_quota(db, user_id, "arthur_messages_per_month")
-        ctx = build_canonical_financial_context(
+        pipeline_meta = prepare_arthur_pipeline(
             db,
             user_id,
+            user_text,
             purpose=purpose,
             include_transactions=include_transactions,
+            token_budget=int(token_budget) if token_budget is not None else None,
         )
-        prefs = read_preferences(prof.privacy_preferences)
-        if not prefs.get("personalized_insights"):
-            ctx.pop("financial_intelligence", None)
-        if not prefs.get("arthur_ledger_context"):
-            ctx["recent_transactions"] = []
-            ctx["budgets"] = []
-            ctx["accounts"] = []
-            ctx["goals"] = []
-            ctx["top_expense_categories"] = []
-            ctx.pop("financial_intelligence", None)
-        return usage_res, ctx
+        return usage_res, pipeline_meta
 
-    usage, user_context = await run_in_threadpool(_prepare_context)
+    usage, pipeline_meta = await run_in_threadpool(_prepare_context)
+    user_context = pipeline_meta["context"]
+    fact_pack = pipeline_meta["fact_pack"]
+    routing = pipeline_meta["routing"]
+
     try:
         result = await get_arthur_ai_response(user_text, user_context)
     except HTTPException as exc:
         def _log_failure():
-            db.add(
-                ArthurAIAuditLog(
-                    user_id=user_id,
-                    provider="unknown",
-                    model=None,
-                    purpose=purpose,
-                    context_categories=",".join(user_context.get("metadata", {}).get("context_categories") or []),
-                    result_status="failure",
-                    response_type="error",
-                )
+            audit = build_audit_record(
+                user_id=user_id,
+                pipeline_meta=pipeline_meta,
+                provider="unknown",
+                model=None,
+                purpose=purpose,
+                context_categories=user_context.get("metadata", {}).get("context_categories") or [],
+                result_status="failure",
             )
+            audit.pop("meta", None)
+            audit["response_type"] = "error"
+            db.add(ArthurAIAuditLog(**audit))
             db.commit()
 
         await run_in_threadpool(_log_failure)
@@ -83,6 +102,24 @@ async def arthur_chat(
 
     token_usage = result.get("usage") or {}
     proposals = result.get("proposals") or []
+
+    raw_reply = result.get("response") or result.get("reply") or ""
+    if not raw_reply.strip():
+        raw_reply = (
+            f"I could not generate a full answer right now, {user_context['name']}. "
+            f"Please try again in a moment.{ARTHUR_DISCLAIMER}"
+        )
+
+    grounding_context = {
+        **(fact_pack.get("facts") or {}),
+        "net_worth": user_context.get("net_worth"),
+        "total_assets": user_context.get("total_assets"),
+        "total_liabilities": user_context.get("total_liabilities"),
+        "monthly_take_home": user_context.get("monthly_take_home"),
+        "monthly_surplus": user_context.get("monthly_surplus"),
+    }
+    policy_result = policy_check(raw_reply, grounding_context, mode="flag")
+    reply_text = policy_result["sanitized_text"]
 
     def _log_success():
         if token_usage.get("total_tokens"):
@@ -94,42 +131,56 @@ async def arthur_chat(
                 prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
                 completion_tokens=int(token_usage.get("completion_tokens") or 0),
             )
-        db.add(
-            ArthurAIAuditLog(
-                user_id=user_id,
-                provider=result.get("provider") or "unknown",
-                model=result.get("model"),
-                purpose=purpose,
-                context_categories=",".join(user_context.get("metadata", {}).get("context_categories") or []),
-                prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
-                completion_tokens=int(token_usage.get("completion_tokens") or 0),
-                latency_ms=int(result.get("latency_ms") or 0),
-                result_status="success",
-                fallback_used=bool(result.get("fallback_used")),
-                proposal_generated=bool(proposals),
-                response_type="proposal" if proposals else "answer",
-            )
+        audit = build_audit_record(
+            user_id=user_id,
+            pipeline_meta=pipeline_meta,
+            policy_result=policy_result,
+            provider=result.get("provider") or "unknown",
+            model=result.get("model"),
+            purpose=purpose,
+            context_categories=user_context.get("metadata", {}).get("context_categories") or [],
+            prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
+            completion_tokens=int(token_usage.get("completion_tokens") or 0),
+            latency_ms=int(result.get("latency_ms") or 0),
+            result_status="success",
+            fallback_used=bool(result.get("fallback_used")),
+            proposal_generated=bool(proposals),
         )
+        audit.pop("meta", None)
+        db.add(ArthurAIAuditLog(**audit))
         if not token_usage.get("total_tokens"):
             db.commit()
 
     await run_in_threadpool(_log_success)
-
-    reply_text = result.get("response") or result.get("reply") or ""
-    if not reply_text.strip():
-        reply_text = (
-            f"I could not generate a full answer right now, {user_context['name']}. "
-            f"Please try again in a moment.{ARTHUR_DISCLAIMER}"
-        )
 
     return {
         "reply": reply_text,
         "response": reply_text,
         "timestamp": datetime.now(),
         "usage": usage,
-        "proposals": result.get("proposals") or [],
+        "proposals": proposals,
         "prompt_version": user_context.get("metadata", {}).get("prompt_version"),
         "data_categories_used": user_context.get("metadata", {}).get("data_categories_used", []),
+        "grounding": {
+            "grounded": policy_result["grounded"],
+            "checked_count": policy_result["checked_count"],
+            "ungrounded_numbers": policy_result["ungrounded_numbers"],
+            "policy_violations": policy_result["policy_violations"],
+            "fact_pack_hash": pipeline_meta["validation"]["fact_pack_hash"],
+            "tools_executed": fact_pack["tools_executed"],
+        },
+        "model_routing": {
+            "route_tier": routing["route_tier"],
+            "model_hint": routing["model_hint"],
+            "task": routing["task"],
+            "max_tokens": routing["max_tokens"],
+            "context_token_budget": routing["context_token_budget"],
+            "estimated_prompt_tokens": routing["estimated_prompt_tokens"],
+            "within_budget": routing["within_budget"],
+            "reason": routing["reason"],
+            "provider": result.get("provider"),
+            "model": result.get("model"),
+        },
     }
 
 

@@ -30,8 +30,9 @@ from app.api.v1 import (
     ai_advisor, budget, notifications, feedback, dashboard, billing, payments,
     account_data, analytics, jobs, engagement, learning, account_aggregator, operations,
     public_calculators, commands, public_learn, sync, user_settings,
-    pricing, snapshots,
+    pricing, snapshots, planning, integrations, pin_lock,
 )
+from app.api.mcp import router as mcp_router
 
 _logger = logging.getLogger("pocketfi.main")
 
@@ -333,6 +334,10 @@ app.include_router(public_learn.router, prefix=settings.API_V1_STR)
 app.include_router(sync.router, prefix=settings.API_V1_STR)
 app.include_router(pricing.router, prefix=settings.API_V1_STR)
 app.include_router(snapshots.router, prefix=settings.API_V1_STR)
+app.include_router(planning.router, prefix=settings.API_V1_STR)
+app.include_router(integrations.router, prefix=settings.API_V1_STR)
+app.include_router(pin_lock.router, prefix=settings.API_V1_STR)
+app.include_router(mcp_router)
 
 
 @app.get("/", tags=["System"])

@@ -1,8 +1,9 @@
+from decimal import Decimal
 import uuid
-from typing import List
+from typing import Any, List
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -10,6 +11,12 @@ from app.models.finance import Goal
 from app.schemas.finance import GoalBase, GoalResponse, FIRESimulationRequest, FIRESimulationResponse
 from app.services.fire_service import calculate_fire_metrics
 from app.services.financial_planner_service import calculate_master_financial_plan
+from app.services.financial_engine.goal_allocation_service import (
+    AllocationLimitExceededError,
+    AllocationValidationError,
+    get_goal_allocations as fetch_goal_allocations,
+    set_goal_allocations as persist_goal_allocations,
+)
 from app.services.user_financial_metrics import load_user_financial_inputs
 from app.core.entitlements import check_numeric_limit, get_plan_tier
 from app.services.conversion_funnel_service import seed_goal_from_intent
@@ -204,3 +211,60 @@ def seed_goal_from_calculator_intent(
 ):
     """Post-signup goal initialization from public tool/learn funnel."""
     return seed_goal_from_intent(db, current_user["user_id"], body.intent, body.payload)
+
+
+class GoalAllocationItemInput(BaseModel):
+    asset_id: uuid.UUID
+    allocation_pct: Decimal = Field(..., gt=Decimal("0"), le=Decimal("100"))
+
+
+class GoalAllocationsUpdateRequest(BaseModel):
+    allocations: List[GoalAllocationItemInput] = Field(default_factory=list)
+
+
+def _serialize_decimals(obj: Any) -> Any:
+    if isinstance(obj, Decimal):
+        return float(obj)
+    if isinstance(obj, dict):
+        return {k: _serialize_decimals(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_serialize_decimals(v) for v in obj]
+    return obj
+
+
+@router.get("/{goal_id}/allocations")
+def get_goal_allocations_endpoint(
+    goal_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        summary = fetch_goal_allocations(db, current_user["user_id"], goal_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AllocationValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _serialize_decimals(summary)
+
+
+@router.put("/{goal_id}/allocations")
+def update_goal_allocations_endpoint(
+    goal_id: str,
+    payload: GoalAllocationsUpdateRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        summary = persist_goal_allocations(
+            db,
+            current_user["user_id"],
+            goal_id,
+            [item.model_dump() for item in payload.allocations],
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AllocationLimitExceededError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except AllocationValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _serialize_decimals(summary)

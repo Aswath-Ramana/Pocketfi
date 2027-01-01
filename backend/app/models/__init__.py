@@ -65,3 +65,5 @@ from app.models.import_intelligence import (  # noqa: F401
 )
 from app.models.pricing import AssetPriceCache  # noqa: F401
 from app.models.import_batches import ImportBatch  # noqa: F401
+from app.models.planning import AllocationTarget, GoalAssetAllocation  # noqa: F401
+from app.models.mcp import McpAccessLog, McpApiKey  # noqa: F401

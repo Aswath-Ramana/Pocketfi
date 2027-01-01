@@ -1,9 +1,77 @@
-import React, { useState } from 'react';
-import { Check, RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, Cpu, RotateCcw, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
 import { ARTHUR_QUICK_PROMPTS } from '../mocks/arthurEngine';
 import { Button, Card, Input, ViewStateGate } from '../components/ui';
 import { UsageMeter } from '../components/BillingWidgets';
+import type { ArthurMessage, Transaction } from '../types';
+
+type ReviewPeriod = 'daily' | 'weekly' | 'monthly';
+
+interface ArthurMessageMeta {
+  grounding?: { grounded?: boolean };
+  model_routing?: { route_tier?: string };
+}
+
+function formatInr(amount: number): string {
+  const abs = Math.abs(amount);
+  const formatted = abs.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  return `${amount < 0 ? '-' : ''}₹${formatted}`;
+}
+
+function computeLocalReview(transactions: Transaction[], period: ReviewPeriod) {
+  const now = new Date();
+  const msPerDay = 86_400_000;
+  const days = period === 'daily' ? 1 : period === 'weekly' ? 7 : 30;
+  const curStart = new Date(now.getTime() - (days - 1) * msPerDay);
+  const prevStart = new Date(curStart.getTime() - days * msPerDay);
+
+  let income = 0;
+  let expenses = 0;
+  let prevExpenses = 0;
+  const byCategory: Record<string, number> = {};
+
+  for (const tx of transactions) {
+    const dt = new Date(tx.date);
+    if (Number.isNaN(dt.getTime())) continue;
+    if (dt >= curStart && dt <= now) {
+      if (tx.type === 'income') income += tx.amount;
+      if (tx.type === 'expense') {
+        expenses += tx.amount;
+        byCategory[tx.category] = (byCategory[tx.category] || 0) + tx.amount;
+      }
+    } else if (dt >= prevStart && dt < curStart && tx.type === 'expense') {
+      prevExpenses += tx.amount;
+    }
+  }
+
+  const net = income - expenses;
+  const savingsRate = income > 0 ? ((net / income) * 100).toFixed(1) : null;
+  const expenseDeltaPct =
+    prevExpenses > 0 ? (((expenses - prevExpenses) / prevExpenses) * 100).toFixed(1) : null;
+  const topCat = Object.entries(byCategory).sort((a, b) => b[1] - a[1])[0];
+
+  const highlights: string[] = [
+    `Net cash flow: ${formatInr(net)} (income ${formatInr(income)}, expenses ${formatInr(expenses)}).`,
+  ];
+  if (expenseDeltaPct !== null) {
+    const pctNum = Number(expenseDeltaPct);
+    highlights.push(
+      `Spending is ${pctNum >= 0 ? 'up' : 'down'} ${Math.abs(pctNum).toFixed(1)}% vs the prior ${period} window.`,
+    );
+  }
+  if (topCat) {
+    highlights.push(`Top category: ${topCat[0]} (${formatInr(topCat[1])}).`);
+  }
+
+  return {
+    income,
+    expenses,
+    net,
+    savingsRate,
+    highlights,
+  };
+}
 
 export function ArthurPage() {
   const {
@@ -18,6 +86,12 @@ export function ArthurPage() {
   } = usePocketFi();
 
   const [input, setInput] = useState('');
+  const [reviewPeriod, setReviewPeriod] = useState<ReviewPeriod>('monthly');
+
+  const review = useMemo(
+    () => computeLocalReview(state.transactions, reviewPeriod),
+    [state.transactions, reviewPeriod],
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +138,76 @@ export function ArthurPage() {
         </div>
       </Card>
 
+      {/* Compact Deterministic Periodic Review Card */}
+      <Card className="p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              Periodic Review
+            </h2>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+              <ShieldCheck className="h-3 w-3" />
+              Deterministic
+            </span>
+          </div>
+          <div className="inline-flex rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-0.5">
+            {(['daily', 'weekly', 'monthly'] as ReviewPeriod[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setReviewPeriod(p)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors cursor-pointer ${
+                  reviewPeriod === p
+                    ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Income</div>
+            <div className="font-mono tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              {formatInr(review.income)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Expenses</div>
+            <div className="font-mono tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              {formatInr(review.expenses)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Net Cash Flow</div>
+            <div
+              className={`font-mono tabular-nums text-sm font-semibold ${
+                review.net >= 0
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              }`}
+            >
+              {formatInr(review.net)}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Savings Rate</div>
+            <div className="font-mono tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              {review.savingsRate !== null ? `${review.savingsRate}%` : '—'}
+            </div>
+          </div>
+        </div>
+
+        <ul className="space-y-1 border-t border-zinc-200 dark:border-zinc-800 pt-2.5 text-xs text-zinc-600 dark:text-zinc-400">
+          {review.highlights.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </Card>
+
       <ViewStateGate
         mode={dataViewMode}
         isEmpty={state.arthurMessages.length === 0}
@@ -76,102 +220,132 @@ export function ArthurPage() {
         <div className="space-y-4">
           {/* Messages Thread */}
           <div className="space-y-4">
-            {state.arthurMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
+            {state.arthurMessages.map((msg) => {
+              const meta = msg as ArthurMessage & ArthurMessageMeta;
+              const isGrounded = meta.grounding?.grounded;
+              const routeTier = meta.model_routing?.route_tier;
+
+              return (
                 <div
-                  className={`w-full max-w-2xl rounded-xl border p-4 sm:p-5 space-y-3 ${
-                    msg.role === 'user'
-                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 max-w-lg'
-                      : 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border-zinc-200 dark:border-zinc-800'
-                  }`}
+                  key={msg.id}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
-                  <div className="text-xs font-medium opacity-70">
-                    {msg.role === 'user' ? state.profile.name : 'Arthur'}
-                  </div>
-                  <p className="text-sm leading-relaxed">{msg.content}</p>
-
-                  {msg.highlights && msg.highlights.length > 0 && (
-                    <div className="grid grid-cols-3 gap-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                      {msg.highlights.map((h) => (
-                        <div key={h.label}>
-                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{h.label}</div>
-                          <div className="font-mono tabular-nums text-sm font-semibold mt-0.5">{h.value}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Interactive Proposal Review Cards */}
-                  {msg.proposals && msg.proposals.length > 0 && (
-                    <div className="space-y-2.5 pt-2">
-                      {msg.proposals.map((prop) => (
-                        <div
-                          key={prop.id}
-                          className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-3.5 space-y-2.5"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                                Proposed Change · {prop.impactLabel}
-                              </div>
-                              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
-                                {prop.title}
-                              </div>
-                            </div>
+                  <div
+                    className={`w-full max-w-2xl rounded-xl border p-4 sm:p-5 space-y-3 ${
+                      msg.role === 'user'
+                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 max-w-lg'
+                        : 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border-zinc-200 dark:border-zinc-800'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-medium opacity-70">
+                        {msg.role === 'user' ? state.profile.name : 'Arthur'}
+                      </div>
+                      {msg.role === 'assistant' && (isGrounded !== undefined || routeTier) && (
+                        <div className="flex items-center gap-1.5">
+                          {isGrounded !== undefined && (
                             <span
-                              className={`text-xs font-medium shrink-0 ${
-                                prop.status === 'approved'
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : prop.status === 'rejected'
-                                    ? 'text-zinc-400'
-                                    : 'text-amber-600 dark:text-amber-400'
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                                isGrounded
+                                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                                  : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
                               }`}
                             >
-                              {prop.status === 'approved'
-                                ? 'Approved'
-                                : prop.status === 'rejected'
-                                  ? 'Rejected'
-                                  : 'Awaiting review'}
+                              <ShieldCheck className="h-3 w-3" />
+                              {isGrounded ? 'Grounded' : 'Check figures'}
                             </span>
-                          </div>
-                          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                            {prop.summary}
-                          </p>
-                          {(prop.payload.category || prop.payload.subCategory) && (
-                            <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                              Taxonomy: {String(prop.payload.category ?? '—')}
-                              {prop.payload.subCategory ? ` → ${String(prop.payload.subCategory)}` : ''}
-                            </div>
                           )}
-                          {prop.status === 'pending' && (
-                            <div className="flex items-center gap-2 pt-1">
-                              <Button
-                                size="sm"
-                                onClick={() => resolveProposal(msg.id, prop.id, 'approved')}
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                                Approve
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => resolveProposal(msg.id, prop.id, 'rejected')}
-                              >
-                                <X className="h-3.5 w-3.5" />
-                                Reject
-                              </Button>
-                            </div>
+                          {routeTier && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:text-zinc-400 capitalize">
+                              <Cpu className="h-3 w-3" />
+                              {routeTier}
+                            </span>
                           )}
                         </div>
-                      ))}
+                      )}
                     </div>
-                  )}
+                    <p className="text-sm leading-relaxed">{msg.content}</p>
+
+                    {msg.highlights && msg.highlights.length > 0 && (
+                      <div className="grid grid-cols-3 gap-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                        {msg.highlights.map((h) => (
+                          <div key={h.label}>
+                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{h.label}</div>
+                            <div className="font-mono tabular-nums text-sm font-semibold mt-0.5">{h.value}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Interactive Proposal Review Cards */}
+                    {msg.proposals && msg.proposals.length > 0 && (
+                      <div className="space-y-2.5 pt-2">
+                        {msg.proposals.map((prop) => (
+                          <div
+                            key={prop.id}
+                            className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-3.5 space-y-2.5"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                                  Proposed Change · {prop.impactLabel}
+                                </div>
+                                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
+                                  {prop.title}
+                                </div>
+                              </div>
+                              <span
+                                className={`text-xs font-medium shrink-0 ${
+                                  prop.status === 'approved'
+                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                    : prop.status === 'rejected'
+                                      ? 'text-zinc-400'
+                                      : 'text-amber-600 dark:text-amber-400'
+                                }`}
+                              >
+                                {prop.status === 'approved'
+                                  ? 'Approved'
+                                  : prop.status === 'rejected'
+                                    ? 'Rejected'
+                                    : 'Awaiting review'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                              {prop.summary}
+                            </p>
+                            {(prop.payload.category || prop.payload.subCategory) && (
+                              <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                                Taxonomy: {String(prop.payload.category ?? '—')}
+                                {prop.payload.subCategory ? ` → ${String(prop.payload.subCategory)}` : ''}
+                              </div>
+                            )}
+                            {prop.status === 'pending' && (
+                              <div className="flex items-center gap-2 pt-1">
+                                <Button
+                                  size="sm"
+                                  onClick={() => resolveProposal(msg.id, prop.id, 'approved')}
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => resolveProposal(msg.id, prop.id, 'rejected')}
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                  Reject
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </ViewStateGate>

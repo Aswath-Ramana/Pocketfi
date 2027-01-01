@@ -34,6 +34,10 @@ class Profile(Base):
     notification_preferences = Column(Text, nullable=True)
     privacy_preferences = Column(Text, nullable=True)
     token_version = Column(Integer, nullable=False, default=1, server_default="1")
+    app_pin_hash = Column(String, nullable=True)
+    app_pin_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
+    term_cover_amount = Column(Numeric(15, 2), nullable=True)
+    health_cover_amount = Column(Numeric(15, 2), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

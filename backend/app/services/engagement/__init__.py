@@ -39,6 +39,11 @@ from app.services.engagement.quests import (
     submit_daily_trivia,
     submit_portfolio_call,
 )
+from app.services.engagement.habit_quests import (
+    build_weekly_digest,
+    detect_unusual_spend_alerts,
+    generate_actionable_habit_quests,
+)
 from app.services.engagement.recap import (
     get_dashboard_engagement,
     get_or_generate_weekly_recap,
@@ -68,8 +73,11 @@ __all__ = [
     "award_credits",
     "award_xp",
     "build_portfolio_pulse",
+    "build_weekly_digest",
     "claim_profile_task",
     "complete_daily_quest",
+    "detect_unusual_spend_alerts",
+    "generate_actionable_habit_quests",
     "get_daily_quest",
     "get_dashboard_engagement",
     "get_or_create_engagement_state",

@@ -95,3 +95,40 @@ export async function flushOfflineQueue(): Promise<{
     })),
   };
 }
+
+let swMessageBound = false;
+
+/**
+ * Register the PocketFi service worker and wire SYNC_OFFLINE_QUEUE messages
+ * to flush any queued offline mutations.
+ */
+export async function registerServiceWorker(
+  onFlush?: (result: { succeeded: number; remaining: OfflineQueueItem[] }) => void
+): Promise<ServiceWorkerRegistration | null> {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    return null;
+  }
+
+  if (!swMessageBound) {
+    swMessageBound = true;
+    navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+      if (event.data && event.data.type === 'SYNC_OFFLINE_QUEUE') {
+        void flushOfflineQueue().then((res) => {
+          onFlush?.(res);
+        });
+      }
+    });
+    window.addEventListener('online', () => {
+      void flushOfflineQueue().then((res) => {
+        onFlush?.(res);
+      });
+    });
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    return registration;
+  } catch {
+    return null;
+  }
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Edit3, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Download, Edit3, KeyRound, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
 import {
   BudgetBucket,
@@ -32,9 +32,12 @@ import {
   fetchBillingStatus,
   reactivateBillingSubscription,
 } from '../services/billing';
+import { apiRequest } from '../services/api/client';
 import { PrivacyPreferencesDTO } from '../services/api/contracts';
 
-const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
+type LocalSettingsTab = SettingsTab | 'integrations';
+
+const SETTINGS_TABS: { id: LocalSettingsTab; label: string }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'privacy', label: 'Privacy & Consent' },
   { id: 'pro', label: 'PocketFi Pro' },
@@ -42,6 +45,7 @@ const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
   { id: 'recurring', label: 'Recurring Entries' },
   { id: 'categories', label: 'Categories' },
   { id: 'exempt', label: 'Exempt Rules' },
+  { id: 'integrations', label: 'Integrations (MCP)' },
 ];
 
 export function SettingsPage() {
@@ -64,7 +68,7 @@ export function SettingsPage() {
     pushToast,
   } = usePocketFi();
 
-  const [tab, setTab] = useState<SettingsTab>('profile');
+  const [tab, setTab] = useState<LocalSettingsTab>('profile');
   const [proSubTab, setProSubTab] = useState<'overview' | 'subscription' | 'change_plan' | 'plans_promo'>('overview');
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
@@ -845,6 +849,9 @@ export function SettingsPage() {
             </div>
           </Card>
         )}
+
+        {/* 8. INTEGRATIONS / MCP API KEYS */}
+        {tab === 'integrations' && <IntegrationsPanel pushToast={pushToast} />}
       </div>
 
       {/* Confirm dialogs */}
@@ -1197,5 +1204,243 @@ function ExemptRuleModal({
         </div>
       </form>
     </Modal>
+  );
+}
+
+interface McpApiKeyItem {
+  id: string;
+  name: string;
+  key_prefix: string;
+  scopes: string;
+  rate_limit_per_min: number;
+  revoked_at: string | null;
+  last_used_at: string | null;
+  created_at: string | null;
+}
+
+interface McpApiKeyCreated extends McpApiKeyItem {
+  api_key: string;
+}
+
+function IntegrationsPanel({
+  pushToast,
+}: {
+  pushToast: (title: string, message?: string, tone?: 'success' | 'error' | 'neutral') => void;
+}) {
+  const [keys, setKeys] = useState<McpApiKeyItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [keyName, setKeyName] = useState('');
+  const [newKey, setNewKey] = useState<McpApiKeyCreated | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadKeys = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiRequest<McpApiKeyItem[]>('/integrations/api-keys');
+      setKeys(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load MCP API keys.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadKeys();
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = keyName.trim();
+    if (!trimmed) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const created = await apiRequest<McpApiKeyCreated>('/integrations/api-keys', {
+        method: 'POST',
+        body: { name: trimmed, rate_limit_per_min: 60 },
+      });
+      setNewKey(created);
+      setKeyName('');
+      pushToast('MCP key created', 'Copy it now — it will not be shown again.', 'success');
+      await loadKeys();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to create API key.';
+      setError(msg);
+      pushToast('Could not create key', msg, 'error');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleRevoke = async (id: string, name: string) => {
+    try {
+      await apiRequest(`/integrations/api-keys/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      pushToast('API key revoked', name, 'neutral');
+      await loadKeys();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to revoke API key.';
+      pushToast('Revocation failed', msg, 'error');
+    }
+  };
+
+  const copyText = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      pushToast('Copied to clipboard', label, 'success');
+    } catch {
+      pushToast('Copy failed', 'Please copy the text manually.', 'error');
+    }
+  };
+
+  const endpointUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/api/mcp` : 'https://pocketfi.in/api/mcp';
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-5 sm:p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400">
+            <KeyRound className="h-4 w-4" />
+          </div>
+          <div>
+            <h2 className="text-base font-semibold">MCP API Keys (Read-Only)</h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Connect Claude Desktop, Cursor, or any MCP client to your PocketFi financial data over JSON-RPC 2.0.
+              Keys are strictly read-only, stored as SHA-256 hashes, rate-limited, and revocable at any time.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleCreate} className="flex flex-col sm:flex-row gap-2">
+          <Input
+            value={keyName}
+            onChange={(e) => setKeyName(e.target.value)}
+            placeholder="Key name (e.g. Claude Desktop)"
+            aria-label="MCP API key name"
+            maxLength={120}
+            className="flex-1"
+            required
+          />
+          <Button type="submit" disabled={creating || !keyName.trim()}>
+            <Plus className="h-3.5 w-3.5" />
+            {creating ? 'Creating…' : 'Create Key'}
+          </Button>
+        </form>
+
+        {newKey && (
+          <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 p-4 space-y-2">
+            <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+              Copy your new API key now — it will never be shown again.
+            </div>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 px-2.5 py-1.5 rounded bg-white dark:bg-zinc-900 border border-emerald-200 dark:border-emerald-800 text-xs font-mono break-all">
+                {newKey.api_key}
+              </code>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void copyText(newKey.api_key, 'MCP API key')}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copy
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 px-3 py-2 text-xs text-red-700 dark:text-red-400">
+            {error}
+          </div>
+        )}
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <h3 className="text-sm font-semibold">Active & Revoked Keys</h3>
+          <span className="text-xs text-zinc-500">{keys.length} total</span>
+        </div>
+        {loading ? (
+          <div className="px-5 py-6 text-xs text-zinc-500">Loading keys…</div>
+        ) : keys.length === 0 ? (
+          <div className="px-5 py-6 text-xs text-zinc-500">No MCP API keys yet. Create one above to get started.</div>
+        ) : (
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {keys.map((k) => {
+              const revoked = Boolean(k.revoked_at);
+              return (
+                <div key={k.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium">{k.name}</span>
+                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                        {k.key_prefix}…
+                      </span>
+                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300">
+                        {k.scopes}
+                      </span>
+                      <span
+                        className={`text-[11px] px-1.5 py-0.5 rounded ${
+                          revoked
+                            ? 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-400'
+                            : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        {revoked ? 'Revoked' : 'Active'}
+                      </span>
+                    </div>
+                    <div className="text-xs text-zinc-500 mt-0.5">
+                      Limit: {k.rate_limit_per_min}/min
+                      {k.last_used_at ? ` · Last used: ${formatDateShort(k.last_used_at)}` : ' · Never used'}
+                    </div>
+                  </div>
+                  {!revoked && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void handleRevoke(k.id, k.name)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Revoke
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-5 sm:p-6 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Endpoint Instructions</h3>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => void copyText(endpointUrl, 'MCP endpoint URL')}
+          >
+            <Copy className="h-3.5 w-3.5" />
+            Copy URL
+          </Button>
+        </div>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Send JSON-RPC 2.0 requests (<code className="font-mono">initialize</code>,{' '}
+          <code className="font-mono">tools/list</code>, <code className="font-mono">tools/call</code>) to{' '}
+          <code className="font-mono">/api/mcp</code> with <code className="font-mono">Authorization: Bearer pf_...</code>.
+        </p>
+        <pre className="p-3 rounded-lg bg-zinc-950 text-zinc-100 text-[11px] font-mono overflow-x-auto">{`curl -X POST ${endpointUrl} \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer pf_YOUR_KEY" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`}</pre>
+      </Card>
+    </div>
   );
 }

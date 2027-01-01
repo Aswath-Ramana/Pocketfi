@@ -534,6 +534,12 @@ export function GoalsFirePage() {
         </div>
       </Card>
 
+      {/* Target Allocation Drift Summary Card */}
+      <TargetAllocationDriftCard rows={investmentAlloc.rows} masked={masked} />
+
+      {/* Loan Prepayment Simulator Panel */}
+      <LoanPrepaymentSimulatorCard masked={masked} />
+
       {/* Goal CRUD Modal */}
       <GoalModal
         initial={goalModal}
@@ -658,5 +664,282 @@ function GoalModal({
         </div>
       </form>
     </Modal>
+  );
+}
+
+function TargetAllocationDriftCard({
+  rows,
+  masked,
+}: {
+  rows: Array<{ cat: AssetCategory; label: string; value: number; pct: number }>;
+  masked: boolean;
+}) {
+  const [targets, setTargets] = useState<Record<string, number>>({
+    equity: 35,
+    mutual_fund: 30,
+    debt: 15,
+    epf_ppf: 10,
+    gold: 5,
+    fd: 5,
+    cash: 0,
+  });
+
+  const driftRows = useMemo(() => {
+    const map = new Map(rows.map((r) => [r.cat as string, r]));
+    const keys = Array.from(new Set([...Object.keys(targets), ...Array.from(map.keys())]));
+    return keys
+      .map((k) => {
+        const current = map.get(k)?.pct ?? 0;
+        const target = targets[k] ?? 0;
+        const label = map.get(k)?.label ?? ASSET_CATEGORY_LABELS[k as AssetCategory] ?? k;
+        return { key: k, label, current, target, drift: current - target };
+      })
+      .filter((r) => r.current > 0 || r.target > 0)
+      .sort((a, b) => Math.abs(b.drift) - Math.abs(a.drift));
+  }, [rows, targets]);
+
+  const warnings = useMemo(() => driftRows.filter((r) => r.current > 35), [driftRows]);
+  const totalTarget = useMemo(
+    () => Object.values(targets).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0),
+    [targets]
+  );
+
+  return (
+    <Card className="p-[var(--card-pad,1.25rem)] space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            Target Allocation Drift Summary
+          </h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Educational comparison of current vs target weights · concentration threshold 35%
+          </p>
+        </div>
+        <span
+          className={`font-mono tabular-nums text-xs font-medium ${
+            Math.abs(totalTarget - 100) < 0.01
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : 'text-amber-600 dark:text-amber-400'
+          }`}
+        >
+          Target Sum: {formatPercent(totalTarget)}
+        </span>
+      </div>
+
+      {warnings.length > 0 && (
+        <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          Concentration notice: {warnings.map((w) => `${w.label} (${formatPercent(w.current)})`).join(', ')} above 35%.
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+              <th className="text-left py-2 pr-3 font-medium">Asset Class</th>
+              <th className="text-right py-2 px-3 font-medium">Current</th>
+              <th className="text-right py-2 px-3 font-medium">Target (%)</th>
+              <th className="text-right py-2 pl-3 font-medium">Drift (pp)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+            {driftRows.map((r) => (
+              <tr key={r.key}>
+                <td className="py-2 pr-3 text-zinc-800 dark:text-zinc-200">{r.label}</td>
+                <td className="py-2 px-3 text-right font-mono tabular-nums">
+                  {masked ? '••' : formatPercent(r.current)}
+                </td>
+                <td className="py-2 px-3 text-right">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={targets[r.key] ?? 0}
+                    onChange={(e) =>
+                      setTargets((prev) => ({
+                        ...prev,
+                        [r.key]: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
+                      }))
+                    }
+                    className="w-16 rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-right font-mono tabular-nums text-xs"
+                  />
+                </td>
+                <td
+                  className={`py-2 pl-3 text-right font-mono tabular-nums font-medium ${
+                    Math.abs(r.drift) < 0.5
+                      ? 'text-zinc-500 dark:text-zinc-400'
+                      : r.drift > 0
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-sky-600 dark:text-sky-400'
+                  }`}
+                >
+                  {r.drift > 0 ? `+${r.drift.toFixed(1)}` : r.drift.toFixed(1)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+function LoanPrepaymentSimulatorCard({ masked }: { masked: boolean }) {
+  const [principal, setPrincipal] = useState(2500000);
+  const [rate, setRate] = useState(8.75);
+  const [tenureMonths, setTenureMonths] = useState(180);
+  const [oneTime, setOneTime] = useState(200000);
+  const [extraMonthly, setExtraMonthly] = useState(5000);
+  const [foreclosureFeePct, setForeclosureFeePct] = useState(0);
+  const [mode, setMode] = useState<'reduce_tenure' | 'reduce_emi'>('reduce_tenure');
+
+  const result = useMemo(() => {
+    const r = rate / 100 / 12;
+    const calcEmi = (p: number, n: number) => {
+      if (p <= 0 || n <= 0) return 0;
+      if (r <= 0) return p / n;
+      const f = Math.pow(1 + r, n);
+      return (p * r * f) / (f - 1);
+    };
+    const simulate = (lump: number, extra: number, m: 'reduce_tenure' | 'reduce_emi') => {
+      let bal = Math.max(0, principal);
+      let emi = calcEmi(bal, tenureMonths);
+      let interest = 0;
+      let fee = 0;
+      let month = 0;
+      while (bal > 0.01 && month < 600) {
+        month += 1;
+        const intPart = bal * r;
+        interest += intPart;
+        bal += intPart;
+        bal -= Math.min(bal, emi);
+        if (bal > 0 && extra > 0) bal -= Math.min(bal, extra);
+        if (bal > 0 && lump > 0 && month === 1) {
+          const applied = Math.min(bal, lump);
+          fee += (applied * foreclosureFeePct) / 100;
+          bal -= applied;
+          if (bal > 0 && m === 'reduce_emi') {
+            emi = calcEmi(bal, Math.max(1, tenureMonths - month));
+          }
+        }
+      }
+      return { months: month, interest, fee, emi };
+    };
+    const base = simulate(0, 0, 'reduce_tenure');
+    const prep = simulate(oneTime, extraMonthly, mode);
+    const interestSaved = Math.max(0, base.interest - prep.interest);
+    return {
+      baseEmi: base.emi,
+      baseMonths: base.months,
+      prepMonths: prep.months,
+      prepEmi: prep.emi,
+      interestSaved,
+      monthsSaved: Math.max(0, base.months - prep.months),
+      foreclosureFee: prep.fee,
+    };
+  }, [principal, rate, tenureMonths, oneTime, extraMonthly, foreclosureFeePct, mode]);
+
+  return (
+    <Card className="p-[var(--card-pad,1.25rem)] space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            Loan Prepayment Simulator
+          </h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Compare baseline amortization against one-time and extra monthly prepayments
+          </p>
+        </div>
+        <Select
+          value={mode}
+          onChange={(e) => setMode(e.target.value as 'reduce_tenure' | 'reduce_emi')}
+          className="w-40"
+        >
+          <option value="reduce_tenure">Reduce Tenure</option>
+          <option value="reduce_emi">Reduce EMI</option>
+        </Select>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <Field label="Principal (₹)">
+          <Input
+            type="number"
+            value={principal}
+            onChange={(e) => setPrincipal(Math.max(0, Number(e.target.value) || 0))}
+            className="font-mono tabular-nums"
+          />
+        </Field>
+        <Field label="Rate (% p.a.)">
+          <Input
+            type="number"
+            step="0.25"
+            value={rate}
+            onChange={(e) => setRate(Math.max(0, Number(e.target.value) || 0))}
+            className="font-mono tabular-nums"
+          />
+        </Field>
+        <Field label="Tenure (mo)">
+          <Input
+            type="number"
+            value={tenureMonths}
+            onChange={(e) => setTenureMonths(Math.max(1, Number(e.target.value) || 1))}
+            className="font-mono tabular-nums"
+          />
+        </Field>
+        <Field label="One-time (₹)">
+          <Input
+            type="number"
+            value={oneTime}
+            onChange={(e) => setOneTime(Math.max(0, Number(e.target.value) || 0))}
+            className="font-mono tabular-nums"
+          />
+        </Field>
+        <Field label="Extra / mo (₹)">
+          <Input
+            type="number"
+            value={extraMonthly}
+            onChange={(e) => setExtraMonthly(Math.max(0, Number(e.target.value) || 0))}
+            className="font-mono tabular-nums"
+          />
+        </Field>
+        <Field label="Fee (%)">
+          <Input
+            type="number"
+            step="0.25"
+            value={foreclosureFeePct}
+            onChange={(e) => setForeclosureFeePct(Math.max(0, Number(e.target.value) || 0))}
+            className="font-mono tabular-nums"
+          />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-zinc-200 dark:border-zinc-800 text-xs">
+        <div>
+          <span className="text-zinc-500 dark:text-zinc-400">Baseline EMI</span>
+          <div className="font-mono tabular-nums text-sm font-semibold mt-0.5">
+            {formatINR(result.baseEmi, { masked })}/mo
+          </div>
+        </div>
+        <div>
+          <span className="text-zinc-500 dark:text-zinc-400">New EMI</span>
+          <div className="font-mono tabular-nums text-sm font-semibold mt-0.5">
+            {formatINR(result.prepEmi, { masked })}/mo
+          </div>
+        </div>
+        <div>
+          <span className="text-zinc-500 dark:text-zinc-400">Interest Saved</span>
+          <div className="font-mono tabular-nums text-sm font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+            {formatINR(result.interestSaved, { masked })}
+          </div>
+        </div>
+        <div>
+          <span className="text-zinc-500 dark:text-zinc-400">Tenure Saved</span>
+          <div className="font-mono tabular-nums text-sm font-semibold mt-0.5">
+            {result.monthsSaved} mo ({result.baseMonths} → {result.prepMonths})
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 }
