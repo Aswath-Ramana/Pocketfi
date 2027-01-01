@@ -11,6 +11,7 @@ export type AppRoutePath =
   | '/app/learning'
   | '/app/settings'
   | '/app/feedback'
+  | '/app/help'
   | '/app/admin'
   | '/app/login'
   | '/app/signup'
@@ -40,6 +41,7 @@ export type PublicRoutePath =
   | '/about'
   | '/contact'
   | '/faq'
+  | '/help'
   | '/terms'
   | '/privacy'
   | '/refund-policy'
@@ -135,9 +137,14 @@ export type AssetCategory =
   | 'debt'
   | 'fd'
   | 'gold'
+  | 'sgb'
   | 'epf_ppf'
+  | 'ssy'
   | 'real_estate'
+  | 'crypto'
   | 'cash';
+
+export type AssetPriceStatus = 'fresh' | 'stale' | 'manual';
 
 export interface AssetHolding {
   id: string;
@@ -150,6 +157,9 @@ export interface AssetHolding {
   investedValue: number;
   currentValue: number;
   snapshotDate: string;
+  priceSource?: string;
+  pricedAt?: string;
+  priceStatus?: AssetPriceStatus;
   notes?: string;
 }
 
@@ -431,4 +441,96 @@ export interface PocketFiState {
   authenticated: boolean;
   hasSeenCheckInToday: boolean;
   weeklyQuestDone: Record<string, boolean>;
+}
+
+// --- Shared Phase 0–5 Roadmap Build Contract Interfaces ---
+
+export interface NetWorthSnapshotPoint {
+  date: string;
+  netWorth: number;
+  cashBank: number;
+  investments: number;
+  realEstate: number;
+  loanBalances: number;
+  netContributions: number;
+  marketMovement: number;
+  allocation?: Record<string, number>;
+  snapshotType: 'daily' | 'month_end' | 'manual';
+}
+
+export type QuickFixSeverity = 'high' | 'medium' | 'low';
+
+export interface QuickFixItem {
+  id: string;
+  kind:
+    | 'double_count'
+    | 'stale_price'
+    | 'uncategorized'
+    | 'unlinked_asset'
+    | 'stale_loan';
+  title: string;
+  description: string;
+  severity: QuickFixSeverity;
+  count: number;
+  route: AppRoutePath;
+  routeHash?: string;
+  actionLabel: string;
+}
+
+export interface OnboardingChecklistStep {
+  id: string;
+  stepNumber: number;
+  title: string;
+  description: string;
+  completed: boolean;
+  route: AppRoutePath;
+  routeHash?: string;
+  actionLabel: string;
+}
+
+export interface GoalAssetAllocation {
+  id: string;
+  goalId: string;
+  assetId: string;
+  allocationPct: number;
+  allocatedValue?: number;
+}
+
+export interface AllocationTarget {
+  id: string;
+  assetClass: AssetCategory;
+  targetPct: number;
+  currentPct?: number;
+  driftPct?: number;
+}
+
+export interface LoanPrepaymentScenario {
+  label: string;
+  totalInterest: number;
+  interestSaved: number;
+  monthsToClose: number;
+  monthsSaved: number;
+  monthlyEmi: number;
+  foreclosureFee: number;
+}
+
+export interface LoanPrepaymentResult {
+  loanId?: string;
+  principal: number;
+  annualRatePct: number;
+  tenureMonths: number;
+  normal: LoanPrepaymentScenario;
+  oneTimePrepayment?: LoanPrepaymentScenario;
+  extraMonthly?: LoanPrepaymentScenario;
+  earlyClosure?: LoanPrepaymentScenario;
+}
+
+export interface McpApiKeyRecord {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt?: string | null;
+  revokedAt?: string | null;
 }

@@ -63,3 +63,5 @@ from app.models.import_intelligence import (  # noqa: F401
     TransferGroup,
     TransferGroupMember,
 )
+from app.models.pricing import AssetPriceCache  # noqa: F401
+from app.models.import_batches import ImportBatch  # noqa: F401

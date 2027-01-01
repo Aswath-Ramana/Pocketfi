@@ -1,10 +1,117 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
 import { Transaction, TransactionType } from '../types';
 import { SAMPLE_SMS } from '../mocks/seedData';
 import { usePocketFi } from '../store/PocketFiContext';
 import { parseIndianBankSms } from '../utils/finance';
+import { formatINR } from '../utils/format';
 import { Button, Field, Input, Modal, Select, Textarea } from './ui';
+
+const EXPR_OPERATOR_RE = /[+\-*/%()]/;
+
+/**
+ * Safe recursive-descent math evaluator for inline amount expressions.
+ * Supports +, -, *, /, parentheses, unary +/-, decimals, and % suffixes
+ * (e.g. `1200+18%` -> `1416`, `1200-10%` -> `1080`, `500*3` -> `1500`).
+ * Never uses eval() or Function().
+ */
+function evaluateAmountExpression(raw: string): number | null {
+  const cleaned = raw.replace(/[₹,\s]/g, '');
+  if (!cleaned) return null;
+  if (!/^[0-9+\-*/().%]+$/.test(cleaned)) return null;
+
+  let pos = 0;
+
+  function peek(): string {
+    return cleaned[pos] ?? '';
+  }
+
+  function parseNumber(): number | null {
+    const start = pos;
+    let hasDot = false;
+    while (pos < cleaned.length) {
+      const ch = cleaned[pos];
+      if (ch >= '0' && ch <= '9') {
+        pos++;
+      } else if (ch === '.' && !hasDot) {
+        hasDot = true;
+        pos++;
+      } else {
+        break;
+      }
+    }
+    if (pos === start) return null;
+    const num = Number(cleaned.slice(start, pos));
+    return Number.isFinite(num) ? num : null;
+  }
+
+  function parsePrimary(): number | null {
+    const ch = peek();
+    if (ch === '+') {
+      pos++;
+      return parsePrimary();
+    }
+    if (ch === '-') {
+      pos++;
+      const v = parsePrimary();
+      return v === null ? null : -v;
+    }
+    if (ch === '(') {
+      pos++;
+      const v = parseExpression();
+      if (v === null || peek() !== ')') return null;
+      pos++;
+      return v;
+    }
+    return parseNumber();
+  }
+
+  function parseTerm(): number | null {
+    let left = parsePrimary();
+    if (left === null) return null;
+    while (peek() === '*' || peek() === '/') {
+      const op = cleaned[pos++];
+      let right = parsePrimary();
+      if (right === null) return null;
+      if (peek() === '%') {
+        pos++;
+        right = right / 100;
+      }
+      if (op === '*') left = left * right;
+      else {
+        if (right === 0) return null;
+        left = left / right;
+      }
+    }
+    return left;
+  }
+
+  function parseExpression(): number | null {
+    let left = parseTerm();
+    if (left === null) return null;
+    if (peek() === '%') {
+      pos++;
+      left = left / 100;
+    }
+    while (peek() === '+' || peek() === '-') {
+      const op = cleaned[pos++];
+      let right = parseTerm();
+      if (right === null) return null;
+      if (peek() === '%') {
+        pos++;
+        right = (left * right) / 100;
+      }
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  }
+
+  const result = parseExpression();
+  if (result === null || pos !== cleaned.length || !Number.isFinite(result)) {
+    return null;
+  }
+  return result;
+}
 
 export function TransactionModal({
   open,
@@ -27,6 +134,10 @@ export function TransactionModal({
   const [notes, setNotes] = useState('');
   const [exempt, setExempt] = useState(false);
   const [error, setError] = useState('');
+  const amountInputRef = useRef<HTMLInputElement>(null);
+
+  const isAmountExpression = useMemo(() => EXPR_OPERATOR_RE.test(amount), [amount]);
+  const evaluatedAmount = useMemo(() => evaluateAmountExpression(amount), [amount]);
 
   const categoryOptions = useMemo(
     () =>
@@ -73,15 +184,15 @@ export function TransactionModal({
     setSubCategory(parentDef?.subCategories[0] ?? '');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const num = Number(amount);
+  const saveTransaction = (keepOpen: boolean) => {
+    setError('');
+    const num = evaluateAmountExpression(amount);
     if (!merchant.trim()) {
       setError('Enter a merchant or description.');
       return;
     }
-    if (!Number.isFinite(num) || num <= 0) {
-      setError('Enter a valid amount greater than ₹0.');
+    if (num === null || !Number.isFinite(num) || num <= 0) {
+      setError('Enter a valid amount or math expression greater than ₹0.');
       return;
     }
     if (!accountId) {
@@ -89,7 +200,7 @@ export function TransactionModal({
       return;
     }
     const tx: Transaction = {
-      id: initial?.id ?? `tx_${Date.now()}`,
+      id: initial?.id ?? `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       date,
       merchant: merchant.trim(),
       category: category || (categoryOptions[0]?.name ?? 'Other'),
@@ -97,13 +208,28 @@ export function TransactionModal({
       accountId,
       toAccountId: type === 'transfer' ? toAccountId || undefined : undefined,
       type,
-      amount: Math.round(num),
+      amount: Math.round(num * 100) / 100,
       notes: notes.trim() || undefined,
       exempt,
     };
     upsertTransaction(tx);
-    pushToast(initial?.id ? 'Transaction updated' : 'Transaction added', tx.merchant, 'success');
-    onClose();
+    pushToast(initial?.id ? 'Transaction updated' : 'Transaction added', `${tx.merchant} · ${formatINR(tx.amount)}`, 'success');
+    if (keepOpen) {
+      // Preserve date, account, toAccount, type, category, subCategory for fast batch logging
+      setAmount('');
+      setMerchant('');
+      setNotes('');
+      setExempt(false);
+      setError('');
+      requestAnimationFrame(() => amountInputRef.current?.focus());
+    } else {
+      onClose();
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveTransaction(false);
   };
 
   return (
@@ -141,15 +267,29 @@ export function TransactionModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Amount (₹)">
-            <Input
-              type="number"
-              min="1"
-              step="1"
-              placeholder="e.g. 2450"
+          <Field
+            label="Amount (₹)"
+            hint={
+              isAmountExpression && evaluatedAmount !== null && evaluatedAmount > 0
+                ? `= ${formatINR(Math.round(evaluatedAmount * 100) / 100, { showDecimals: evaluatedAmount % 1 !== 0 })}`
+                : isAmountExpression && amount.trim().length > 0 && evaluatedAmount === null
+                  ? 'Incomplete expression — try e.g. 1200+18% or 500*3'
+                  : 'Supports math like 1200+18%, 500*3, 2000-150'
+            }
+          >
+            <input
+              ref={amountInputRef}
+              type="text"
+              inputMode="decimal"
+              placeholder="e.g. 2450 or 1200+18%"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="font-mono tabular-nums"
+              onBlur={() => {
+                if (isAmountExpression && evaluatedAmount !== null && evaluatedAmount > 0) {
+                  setAmount(String(Math.round(evaluatedAmount * 100) / 100));
+                }
+              }}
+              className="w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-emerald-600 dark:focus:border-emerald-500 focus:outline-none font-mono tabular-nums"
               required
             />
           </Field>
@@ -235,10 +375,15 @@ export function TransactionModal({
 
         {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
+          {!initial?.id && (
+            <Button variant="secondary" type="button" onClick={() => saveTransaction(true)}>
+              Save & Add Another
+            </Button>
+          )}
           <Button type="submit">{initial?.id ? 'Save Changes' : 'Save Transaction'}</Button>
         </div>
       </form>

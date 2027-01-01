@@ -394,6 +394,23 @@ def run_scheduled_maintenance(db: Session) -> None:
         apply_retention(db)
     except Exception as retention_err:
         logger.debug("Retention cleanup skipped: %s", retention_err)
+    try:
+        from app.services.snapshots.snapshot_engine import capture_scheduled_snapshots
+
+        capture_scheduled_snapshots(db)
+    except Exception as snap_err:
+        logger.debug("Scheduled snapshot capture skipped: %s", snap_err)
+    try:
+        from datetime import datetime, timezone
+
+        _now_utc = datetime.now(timezone.utc)
+        # Throttle nightly pricing refresh to 18:00–18:59 UTC (23:30–00:29 IST)
+        if _now_utc.hour == 18 and _now_utc.minute == 0:
+            from app.services.pricing.pricing_service import refresh_all_users_prices
+
+            refresh_all_users_prices(db)
+    except Exception as price_err:
+        logger.debug("Nightly pricing refresh skipped: %s", price_err)
 
 
 def _touch_worker_heartbeat() -> None:

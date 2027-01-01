@@ -112,11 +112,29 @@ export const ASSET_CATEGORY_LABELS: Record<string, string> = {
   mutual_fund: 'Mutual Funds',
   debt: 'Debt & Bonds',
   fd: 'Fixed Deposits',
-  gold: 'Gold & SGB',
+  gold: 'Gold & ETFs',
+  sgb: 'Sovereign Gold Bonds',
   epf_ppf: 'EPF / PPF / NPS',
+  ssy: 'Sukanya Samriddhi (SSY)',
   real_estate: 'Real Estate',
+  crypto: 'Crypto',
   cash: 'Cash & Liquid',
 };
+
+export function formatDateTimeShort(dateStr: string | null | undefined): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return '—';
+  if (!dateStr.includes('T')) {
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export const LIABILITY_TYPE_LABELS: Record<string, string> = {
   home_loan: 'Home Loan',

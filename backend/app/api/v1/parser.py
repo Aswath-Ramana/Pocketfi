@@ -45,6 +45,12 @@ from app.services.ingestion.portfolio_import_commit_service import (
 from app.services.ingestion.merchant_rule_service import list_enabled_merchant_rules, upsert_merchant_rule
 from app.services.ingestion.transfer_persistence import user_import_lock
 from app.services.ingestion.import_schema_service import build_import_schema
+from app.services.ingestion.deterministic_parsers import (
+    DeterministicParseError,
+    list_import_batches,
+    rollback_import_batch,
+    run_deterministic_pipeline,
+)
 
 router = APIRouter(prefix="/parser", tags=["NLP & CSV Parsers"])
 
@@ -275,18 +281,83 @@ async def file_preview(
 
     def _run():
         _maybe_consume_import_upload_quota(db, user_id, manual_map)
-        return _preview_from_bytes(
-            db,
-            user_id,
-            filename=filename,
-            content=content,
-            manual_column_map=manual_map,
-            remember_format=remember_format,
-            template_display_name=template_display_name,
-            import_intent=import_intent,
-        )
+        det_result = None
+        if not manual_map:
+            try:
+                det_result = run_deterministic_pipeline(
+                    db,
+                    user_id,
+                    filename=filename,
+                    content=content,
+                    record_batch=True,
+                )
+            except DeterministicParseError:
+                det_result = None
+
+        if det_result is not None and det_result.parser_name == "mfc_cas_pdf":
+            return det_result.to_preview_dict()
+
+        try:
+            preview = _preview_from_bytes(
+                db,
+                user_id,
+                filename=filename,
+                content=content,
+                manual_column_map=manual_map,
+                remember_format=remember_format,
+                template_display_name=template_display_name,
+                import_intent=import_intent,
+            )
+        except HTTPException:
+            if det_result is not None:
+                return det_result.to_preview_dict()
+            raise
+
+        if det_result is not None:
+            preview["parser_name"] = det_result.parser_name
+            preview["period_start"] = det_result.period_start.isoformat() if det_result.period_start else None
+            preview["period_end"] = det_result.period_end.isoformat() if det_result.period_end else None
+            preview["import_batch_id"] = det_result.import_batch_id
+            preview["duplicate_count"] = max(
+                int(preview.get("duplicate_count") or 0),
+                det_result.duplicate_count,
+            )
+            preview["deterministic_preview"] = det_result.to_preview_dict()
+        else:
+            preview.setdefault("parser_name", None)
+            preview.setdefault("period_start", None)
+            preview.setdefault("period_end", None)
+            preview.setdefault("import_batch_id", None)
+            preview.setdefault("duplicate_count", 0)
+        return preview
 
     return await run_in_threadpool(_run)
+
+
+@router.get("/batches")
+def get_import_batches(
+    limit: int = 50,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """List import batch history for the current user."""
+    user_id = current_user["user_id"]
+    return {"batches": list_import_batches(db, user_id, limit=limit)}
+
+
+@router.post("/batches/{batch_id}/rollback")
+def rollback_batch(
+    batch_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Transactionally delete transactions/assets for a batch and mark it rolled_back."""
+    user_id = current_user["user_id"]
+    try:
+        return rollback_import_batch(db, user_id, batch_id)
+    except DeterministicParseError as exc:
+        status = 404 if exc.code == "not_found" else 400
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
 
 
 @router.get("/import-schema")

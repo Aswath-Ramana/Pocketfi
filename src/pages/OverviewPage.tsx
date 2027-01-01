@@ -14,9 +14,21 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowRight, Check, FileUp, Plus, Sparkles } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileUp,
+  Plus,
+  Sparkles,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
-import { TimeRange } from '../types';
+import { OnboardingChecklistStep, QuickFixItem, TimeRange } from '../types';
 import {
   formatDateShort,
   formatINR,
@@ -64,6 +76,21 @@ export function OverviewPage() {
   const [customTo, setCustomTo] = useState('2026-12');
   const [useCustom, setUseCustom] = useState(false);
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
+  const [checklistCollapsed, setChecklistCollapsed] = useState(false);
+  const [checklistDismissed, setChecklistDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem('pf_onboarding_checklist_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [netWorthReviewed, setNetWorthReviewed] = useState(() => {
+    try {
+      return window.localStorage.getItem('pf_net_worth_reviewed') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const masked = state.profile.privacyMasked;
 
@@ -105,11 +132,182 @@ export function OverviewPage() {
     () => state.assets.reduce((s, a) => s + a.currentValue, 0),
     [state.assets]
   );
+  const totalInvested = useMemo(
+    () => state.assets.reduce((s, a) => s + a.investedValue, 0),
+    [state.assets]
+  );
   const totalLiabilities = useMemo(
     () => state.liabilities.reduce((s, l) => s + l.outstandingBalance, 0),
     [state.liabilities]
   );
   const netWorth = totalAssets - totalLiabilities;
+  const avgMonthlyCashflow = totals.net / Math.max(1, activeMonths.length);
+
+  // 4-step Onboarding Checklist (auto-computed from workspace state)
+  const onboardingSteps = useMemo<OnboardingChecklistStep[]>(() => {
+    const hasAccountOrImport = state.accounts.length > 0 || state.imports.length > 0;
+    const hasInvestmentOrLiability = state.assets.length > 0 || state.liabilities.length > 0;
+    const hasReviewedNetWorth =
+      netWorthReviewed || (hasAccountOrImport && hasInvestmentOrLiability && state.onboardingComplete);
+    const hasAskedArthur = state.arthurMessages.some((m) => m.role === 'user');
+    return [
+      {
+        id: 'onb_account',
+        stepNumber: 1,
+        title: 'Add or import an account',
+        description: 'Connect bank, card, or wallet balances manually or via statement CSV/PDF.',
+        completed: hasAccountOrImport,
+        route: '/app/assets',
+        routeHash: 'accounts',
+        actionLabel: 'Add account',
+      },
+      {
+        id: 'onb_holdings',
+        stepNumber: 2,
+        title: 'Add investments & liabilities',
+        description: 'Record mutual funds, stocks, SGB, SSY, crypto, FDs, and active loans.',
+        completed: hasInvestmentOrLiability,
+        route: '/app/assets',
+        routeHash: 'assets',
+        actionLabel: 'Add holdings',
+      },
+      {
+        id: 'onb_networth',
+        stepNumber: 3,
+        title: 'Review net worth',
+        description: 'Confirm your assets minus liabilities and verify debt-to-asset ratio.',
+        completed: hasReviewedNetWorth,
+        route: '/app/assets',
+        routeHash: 'assets',
+        actionLabel: 'Mark reviewed',
+      },
+      {
+        id: 'onb_arthur',
+        stepNumber: 4,
+        title: 'Ask Arthur AI',
+        description: 'Get grounded cashflow insights, SIP ideas, and reviewable proposals.',
+        completed: hasAskedArthur,
+        route: '/app/arthur',
+        actionLabel: 'Open Arthur',
+      },
+    ];
+  }, [
+    state.accounts.length,
+    state.imports.length,
+    state.assets.length,
+    state.liabilities.length,
+    state.onboardingComplete,
+    state.arthurMessages,
+    netWorthReviewed,
+  ]);
+
+  const onboardingDoneCount = onboardingSteps.filter((s) => s.completed).length;
+
+  // Quick Fixes detector from live workspace data
+  const quickFixes = useMemo<QuickFixItem[]>(() => {
+    const items: QuickFixItem[] = [];
+    const todayMs = new Date('2026-12-27T00:00:00').getTime();
+    const accountIds = new Set(state.accounts.map((a) => a.id));
+
+    // 1. Double-count suspect transactions (same date + amount + type)
+    const txBuckets = new Map<string, number>();
+    state.transactions.forEach((t) => {
+      const key = `${t.date}|${t.type}|${Math.round(t.amount * 100)}`;
+      txBuckets.set(key, (txBuckets.get(key) ?? 0) + 1);
+    });
+    const duplicateGroups = Array.from(txBuckets.values()).filter((c) => c > 1).length;
+    if (duplicateGroups > 0) {
+      items.push({
+        id: 'qf_double_count',
+        kind: 'double_count',
+        title: 'Potential duplicate transactions',
+        description: `${duplicateGroups} group${duplicateGroups === 1 ? '' : 's'} share the same date, type, and amount.`,
+        severity: 'high',
+        count: duplicateGroups,
+        route: '/app/ledger',
+        actionLabel: 'Inspect ledger',
+      });
+    }
+
+    // 2. Stale-priced assets (priceStatus === 'stale' or pricedAt/snapshotDate > 30 days old)
+    const staleAssets = state.assets.filter((a) => {
+      if (a.priceStatus === 'stale') return true;
+      const ref = a.pricedAt ?? a.snapshotDate;
+      if (!ref) return true;
+      const ts = new Date(ref.includes('T') ? ref : `${ref}T00:00:00`).getTime();
+      if (Number.isNaN(ts)) return false;
+      return (todayMs - ts) / (1000 * 60 * 60 * 24) > 30;
+    });
+    if (staleAssets.length > 0) {
+      items.push({
+        id: 'qf_stale_prices',
+        kind: 'stale_price',
+        title: 'Stale-priced holdings',
+        description: `${staleAssets.length} asset${staleAssets.length === 1 ? '' : 's'} need updated pricing or NAV refresh.`,
+        severity: 'medium',
+        count: staleAssets.length,
+        route: '/app/assets',
+        routeHash: 'assets',
+        actionLabel: 'Update prices',
+      });
+    }
+
+    // 3. Uncategorized transactions
+    const uncategorized = state.transactions.filter((t) => {
+      const cat = (t.category ?? '').trim().toLowerCase();
+      return !cat || cat === 'uncategorized' || cat === 'other';
+    });
+    if (uncategorized.length > 0) {
+      items.push({
+        id: 'qf_uncategorized',
+        kind: 'uncategorized',
+        title: 'Uncategorized transactions',
+        description: `${uncategorized.length} entr${uncategorized.length === 1 ? 'y is' : 'ies are'} missing a specific category.`,
+        severity: 'medium',
+        count: uncategorized.length,
+        route: '/app/ledger',
+        actionLabel: 'Categorize',
+      });
+    }
+
+    // 4. Unlinked assets
+    const unlinkedAssets = state.assets.filter((a) => !a.accountId || !accountIds.has(a.accountId));
+    if (unlinkedAssets.length > 0) {
+      items.push({
+        id: 'qf_unlinked_assets',
+        kind: 'unlinked_asset',
+        title: 'Unlinked holdings',
+        description: `${unlinkedAssets.length} asset${unlinkedAssets.length === 1 ? ' is' : 's are'} not linked to an active account.`,
+        severity: 'low',
+        count: unlinkedAssets.length,
+        route: '/app/assets',
+        routeHash: 'assets',
+        actionLabel: 'Link accounts',
+      });
+    }
+
+    // 5. Stale loan balances (nextDueDate in the past)
+    const staleLoans = state.liabilities.filter((l) => {
+      if (!l.nextDueDate) return true;
+      const dueTs = new Date(`${l.nextDueDate}T00:00:00`).getTime();
+      return !Number.isNaN(dueTs) && dueTs < todayMs;
+    });
+    if (staleLoans.length > 0) {
+      items.push({
+        id: 'qf_stale_loans',
+        kind: 'stale_loan',
+        title: 'Stale loan balances',
+        description: `${staleLoans.length} liabilit${staleLoans.length === 1 ? 'y has' : 'ies have'} a past-due update date.`,
+        severity: 'high',
+        count: staleLoans.length,
+        route: '/app/assets',
+        routeHash: 'liabilities',
+        actionLabel: 'Update loans',
+      });
+    }
+
+    return items;
+  }, [state.transactions, state.assets, state.accounts, state.liabilities]);
 
   const monthlySeries = useMemo(() => {
     return activeMonths.map((ym) => {
@@ -317,37 +515,239 @@ export function OverviewPage() {
         </div>
       </div>
 
-      {/* 4 KPI Summary Cards */}
+      {/* 4 Headline KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard
           label="Net Worth"
           value={formatINRCompact(netWorth, { masked })}
           delta={formatINR(netWorth, { masked })}
-          deltaTone="positive"
-          sublabel="Assets minus debt"
+          deltaTone={netWorth >= 0 ? 'positive' : 'negative'}
+          sublabel="assets minus debt"
         />
         <KpiCard
-          label="Avg Monthly Income"
-          value={formatINR(totals.avgMonthlyIncome, { masked })}
-          delta={formatINRCompact(totals.income, { masked })}
-          deltaTone="positive"
-          sublabel={`total (${activeMonths.length}M)`}
+          label="Monthly Cashflow"
+          value={formatINRCompact(avgMonthlyCashflow, { showPlus: true, masked })}
+          delta={formatPercent(totals.savingsRate, { digits: 1 })}
+          deltaTone={avgMonthlyCashflow >= 0 ? 'positive' : 'negative'}
+          sublabel={`savings rate (${activeMonths.length}M)`}
         />
         <KpiCard
-          label="Avg Monthly Expenses"
-          value={formatINR(totals.avgMonthlyExpense, { masked })}
-          delta={formatINRCompact(totals.expense, { masked })}
+          label="Investments"
+          value={formatINRCompact(totalAssets, { masked })}
+          delta={
+            totalInvested > 0
+              ? formatPercent(((totalAssets - totalInvested) / totalInvested) * 100, { showPlus: true })
+              : '—'
+          }
+          deltaTone={totalAssets - totalInvested >= 0 ? 'positive' : 'negative'}
+          sublabel="vs invested cost"
+        />
+        <KpiCard
+          label="Liabilities"
+          value={formatINRCompact(totalLiabilities, { masked })}
+          delta={`${state.liabilities.length} active`}
           deltaTone="neutral"
-          sublabel={`total (${activeMonths.length}M)`}
-        />
-        <KpiCard
-          label="Savings Rate / Net Flow"
-          value={formatPercent(totals.savingsRate, { digits: 1 })}
-          delta={formatINRCompact(totals.net, { showPlus: true, masked })}
-          deltaTone={totals.net >= 0 ? 'positive' : 'negative'}
-          sublabel="net cash flow"
+          sublabel="outstanding debt"
         />
       </div>
+
+      {/* Onboarding Checklist & Quick Fixes */}
+      {(!checklistDismissed || quickFixes.length > 0) && (
+        <div
+          className={`grid grid-cols-1 ${
+            !checklistDismissed && quickFixes.length > 0 ? 'lg:grid-cols-2' : ''
+          } gap-4 items-stretch`}
+        >
+          {!checklistDismissed && (
+            <Card className="p-[var(--card-pad,1.25rem)] flex flex-col">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      Onboarding Checklist
+                    </h2>
+                    <span className="font-mono tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
+                      {onboardingDoneCount}/{onboardingSteps.length}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    Auto-tracked setup steps from your workspace
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label={checklistCollapsed ? 'Expand checklist' : 'Collapse checklist'}
+                    onClick={() => setChecklistCollapsed((v) => !v)}
+                    className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    {checklistCollapsed ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Dismiss onboarding checklist"
+                    onClick={() => {
+                      setChecklistDismissed(true);
+                      try {
+                        window.localStorage.setItem('pf_onboarding_checklist_dismissed', '1');
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }}
+                    className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                <div
+                  className="h-full bg-emerald-600 rounded-full transition-all"
+                  style={{ width: `${(onboardingDoneCount / onboardingSteps.length) * 100}%` }}
+                />
+              </div>
+
+              {!checklistCollapsed && (
+                <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {onboardingSteps.map((step) => (
+                    <div
+                      key={step.id}
+                      className="flex items-center justify-between gap-3 py-2.5"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span
+                          className={`mt-0.5 h-5 w-5 rounded-full flex items-center justify-center shrink-0 text-[11px] font-mono tabular-nums ${
+                            step.completed
+                              ? 'bg-emerald-600 text-white'
+                              : 'border border-zinc-300 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
+                          }`}
+                        >
+                          {step.completed ? <Check className="h-3 w-3" /> : step.stepNumber}
+                        </span>
+                        <div className="min-w-0">
+                          <div
+                            className={`text-xs font-medium truncate ${
+                              step.completed
+                                ? 'line-through text-zinc-400 dark:text-zinc-500'
+                                : 'text-zinc-900 dark:text-zinc-100'
+                            }`}
+                          >
+                            {step.title}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                            {step.description}
+                          </div>
+                        </div>
+                      </div>
+                      {!step.completed && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (step.id === 'onb_networth') {
+                              setNetWorthReviewed(true);
+                              try {
+                                window.localStorage.setItem('pf_net_worth_reviewed', '1');
+                              } catch {
+                                // ignore storage errors
+                              }
+                            } else {
+                              navigate(step.route, step.routeHash);
+                            }
+                          }}
+                          className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {step.actionLabel}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+
+          {quickFixes.length > 0 && (
+            <Card className="p-[var(--card-pad,1.25rem)] flex flex-col">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Wrench className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      Quick Fixes
+                    </h2>
+                    <span className="font-mono tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400">
+                      {quickFixes.length}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    Actionable data quality checks detected in your workspace
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800 flex-1">
+                {quickFixes.map((fix) => (
+                  <div
+                    key={fix.id}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <AlertTriangle
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${
+                          fix.severity === 'high'
+                            ? 'text-red-500'
+                            : fix.severity === 'medium'
+                              ? 'text-amber-500'
+                              : 'text-zinc-400'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                            {fix.title}
+                          </span>
+                          <span
+                            className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border shrink-0 ${
+                              fix.severity === 'high'
+                                ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-800/60'
+                                : fix.severity === 'medium'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60'
+                                  : 'bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700'
+                            }`}
+                          >
+                            {fix.count}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                          {fix.description}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(fix.route, fix.routeHash)}
+                      className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {fix.actionLabel}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+          {checklistDismissed && quickFixes.length === 0 && (
+            <Card className="p-4 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              All workspace checks look healthy.
+            </Card>
+          )}
+        </div>
+      )}
 
       {/* Arthur Insights Strip */}
       <Card id="insights" className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

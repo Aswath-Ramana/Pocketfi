@@ -15,6 +15,7 @@ import {
   ASSET_CATEGORY_LABELS,
   LIABILITY_TYPE_LABELS,
   formatDateShort,
+  formatDateTimeShort,
   formatINR,
   formatINRCompact,
   formatPercent,
@@ -33,7 +34,39 @@ import {
   ViewStateGate,
 } from '../components/ui';
 
-const ALLOC_COLORS = ['#059669', '#18181b', '#0284c7', '#d97706', '#52525b', '#71717a', '#a1a1aa', '#dc2626'];
+const ALLOC_COLORS = ['#059669', '#18181b', '#0284c7', '#d97706', '#52525b', '#71717a', '#a1a1aa', '#dc2626', '#0d9488', '#6366f1', '#be185d'];
+
+const ALL_ASSET_CATEGORIES: AssetCategory[] = [
+  'equity',
+  'mutual_fund',
+  'debt',
+  'fd',
+  'gold',
+  'sgb',
+  'epf_ppf',
+  'ssy',
+  'real_estate',
+  'crypto',
+  'cash',
+];
+
+function PriceStatusBadge({ status }: { status?: AssetHolding['priceStatus'] }) {
+  const normalized = status ?? 'manual';
+  const styles =
+    normalized === 'fresh'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60'
+      : normalized === 'stale'
+        ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60'
+        : 'bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700';
+  const label = normalized === 'fresh' ? 'Fresh' : normalized === 'stale' ? 'Stale' : 'Manual';
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium uppercase tracking-wide whitespace-nowrap shrink-0 ${styles}`}
+    >
+      {label}
+    </span>
+  );
+}
 
 export function AssetsPage() {
   const {
@@ -59,6 +92,7 @@ export function AssetsPage() {
         : 'assets';
   const masked = state.profile.privacyMasked;
 
+  const [assetCategoryFilter, setAssetCategoryFilter] = useState<'all' | AssetCategory>('all');
   const [accountModal, setAccountModal] = useState<Partial<Account> | null>(null);
   const [assetModal, setAssetModal] = useState<Partial<AssetHolding> | null>(null);
   const [snapshotAsset, setSnapshotAsset] = useState<AssetHolding | null>(null);
@@ -90,14 +124,18 @@ export function AssetsPage() {
   }, [state.assets]);
 
   const groupedAssets = useMemo(() => {
+    const filtered =
+      assetCategoryFilter === 'all'
+        ? state.assets
+        : state.assets.filter((a) => a.category === assetCategoryFilter);
     const map = new Map<AssetCategory, AssetHolding[]>();
-    state.assets.forEach((a) => {
+    filtered.forEach((a) => {
       const list = map.get(a.category) ?? [];
       list.push(a);
       map.set(a.category, list);
     });
     return Array.from(map.entries());
-  }, [state.assets]);
+  }, [state.assets, assetCategoryFilter]);
 
   return (
     <div className="space-y-[var(--section-gap,1.5rem)]">
@@ -285,7 +323,75 @@ export function AssetsPage() {
               </div>
             </Card>
 
+            {/* Category Filter Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                <button
+                  type="button"
+                  onClick={() => setAssetCategoryFilter('all')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    assetCategoryFilter === 'all'
+                      ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100'
+                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                  }`}
+                >
+                  All ({state.assets.length})
+                </button>
+                {ALL_ASSET_CATEGORIES.map((cat) => {
+                  const count = state.assets.filter((a) => a.category === cat).length;
+                  const active = assetCategoryFilter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setAssetCategoryFilter(cat)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : count > 0
+                            ? 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                            : 'border-zinc-200/70 dark:border-zinc-800/70 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
+                      }`}
+                    >
+                      {ASSET_CATEGORY_LABELS[cat]}
+                      {count > 0 && (
+                        <span className="ml-1 font-mono tabular-nums opacity-80">{count}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Grouped Holdings */}
+            {groupedAssets.length === 0 ? (
+              <Card className="p-8 text-center space-y-3">
+                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                  No holdings in {ASSET_CATEGORY_LABELS[assetCategoryFilter]} yet
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Add a {ASSET_CATEGORY_LABELS[assetCategoryFilter]} holding to track its valuation and pricing status here.
+                </p>
+                <div className="flex items-center justify-center gap-2 pt-1">
+                  <Button variant="secondary" size="sm" onClick={() => setAssetCategoryFilter('all')}>
+                    Show All
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      setAssetModal({
+                        category: assetCategoryFilter === 'all' ? 'mutual_fund' : assetCategoryFilter,
+                        snapshotDate: '2026-12-27',
+                        priceStatus: 'manual',
+                      })
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add {ASSET_CATEGORY_LABELS[assetCategoryFilter]}
+                  </Button>
+                </div>
+              </Card>
+            ) : (
             <div className="space-y-4">
               {groupedAssets.map(([cat, items]) => {
                 const catTotal = items.reduce((s, a) => s + a.currentValue, 0);
@@ -303,6 +409,8 @@ export function AssetsPage() {
                       {items.map((h) => {
                         const gain = h.currentValue - h.investedValue;
                         const gainPct = h.investedValue > 0 ? (gain / h.investedValue) * 100 : null;
+                        const sourceLabel = h.priceSource || 'Manual entry';
+                        const pricedTimestamp = formatDateTimeShort(h.pricedAt ?? h.snapshotDate);
                         return (
                           <div
                             key={h.id}
@@ -313,12 +421,19 @@ export function AssetsPage() {
                               onClick={() => setSnapshotAsset(h)}
                               className="text-left min-w-0 cursor-pointer"
                             >
-                              <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                                {h.name}
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                  {h.name}
+                                </span>
+                                <PriceStatusBadge status={h.priceStatus} />
                               </div>
-                              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                                {h.symbol ? `${h.symbol} · ` : ''}
-                                {h.units} units · Updated {formatDateShort(h.snapshotDate)}
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                {h.symbol && <span className="font-mono">{h.symbol} ·</span>}
+                                <span className="tabular-nums">{h.units} units</span>
+                                <span>·</span>
+                                <span>{sourceLabel}</span>
+                                <span>·</span>
+                                <span className="tabular-nums">Priced {pricedTimestamp}</span>
                               </div>
                             </button>
                             <div className="flex items-center justify-between sm:justify-end gap-4">
@@ -361,6 +476,7 @@ export function AssetsPage() {
                 );
               })}
             </div>
+            )}
           </div>
         </ViewStateGate>
       )}
@@ -483,6 +599,21 @@ export function AssetsPage() {
               <div>
                 <div className="text-xs text-zinc-500 dark:text-zinc-400">Avg Cost</div>
                 <div className="font-mono tabular-nums">{formatINR(snapshotAsset.avgCost, { masked })}</div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">Price Status</div>
+                <div className="mt-1 flex items-center gap-2">
+                  <PriceStatusBadge status={snapshotAsset.priceStatus} />
+                  <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                    {snapshotAsset.priceSource || 'Manual entry'}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">Priced At</div>
+                <div className="font-mono tabular-nums text-xs text-zinc-700 dark:text-zinc-300 mt-1">
+                  {formatDateTimeShort(snapshotAsset.pricedAt ?? snapshotAsset.snapshotDate)}
+                </div>
               </div>
             </div>
             {snapshotAsset.notes && (
@@ -725,7 +856,10 @@ function AssetFormModal({
             avgCost: u > 0 ? Math.round((inv / u) * 100) / 100 : 0,
             investedValue: inv,
             currentValue: cur,
-            snapshotDate: '2026-12-27',
+            snapshotDate: initial?.snapshotDate ?? '2026-12-27',
+            priceSource: initial?.priceSource ?? 'Manual entry',
+            pricedAt: initial?.pricedAt ?? new Date().toISOString(),
+            priceStatus: initial?.priceStatus ?? 'manual',
             notes: notes.trim() || undefined,
           });
         }}

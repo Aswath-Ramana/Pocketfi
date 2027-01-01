@@ -18,6 +18,7 @@ import { CalculatorsPage } from './pages/CalculatorsPage';
 import { LearningPage } from './pages/LearningPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { FeedbackPage } from './pages/FeedbackPage';
+import { HelpCenterPage } from './pages/HelpCenterPage';
 import { AdminPage } from './pages/AdminPage';
 import {
   AboutPage,
@@ -81,6 +82,7 @@ function PocketFiRouter() {
     route.path === '/about' ||
     route.path === '/contact' ||
     route.path === '/faq' ||
+    route.path === '/help' ||
     route.path === '/terms' ||
     route.path === '/privacy' ||
     route.path === '/refund-policy' ||
@@ -106,6 +108,8 @@ function PocketFiRouter() {
       publicPage = <ContactPage />;
     } else if (route.path === '/faq') {
       publicPage = <FaqPage />;
+    } else if (route.path === '/help') {
+      publicPage = <HelpCenterPage />;
     } else if (route.path === '/terms') {
       publicPage = <LegalPage docKey="terms" />;
     } else if (route.path === '/privacy') {
@@ -185,6 +189,9 @@ function PocketFiRouter() {
       break;
     case '/app/feedback':
       page = <FeedbackPage />;
+      break;
+    case '/app/help':
+      page = <HelpCenterPage />;
       break;
     case '/app/admin':
       page = <AdminPage />;
