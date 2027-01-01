@@ -8,12 +8,14 @@ from typing import Any
 
 from app.services.privacy_service import minimize_payment_payload
 from fastapi import HTTPException
-from sqlalchemy import or_
+from sqlalchemy import or_, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models.billing import Payment, ProcessedWebhookEvent, UserEntitlement
+from app.models.billing import BillingPricingConfig, Payment, ProcessedWebhookEvent, UserEntitlement
 from app.models.user import Profile, UserSubscription
+
+FOUNDER_LIFETIME_PLAN_IDS = {"pro_lifetime", "founder_lifetime"}
 
 CYCLE_ORDER = ["monthly", "quarterly", "semiannual", "annual", "lifetime"]
 
@@ -221,12 +223,45 @@ def get_plan_by_id(plan_id: str) -> dict[str, Any] | None:
     return next((plan for plan in (*PRICING_PLANS, *RETIRED_PLANS, *LEGACY_WEALTH_PLANS) if plan["id"] == plan_id), None)
 
 
+def ensure_founder_seat_available(db: Session, plan_id: str) -> BillingPricingConfig | None:
+    """Verify Founder Lifetime seat capacity before creating an order."""
+    if plan_id not in FOUNDER_LIFETIME_PLAN_IDS:
+        return None
+    from app.services.billing_pricing_service import get_or_create_pricing_config
+
+    cfg = get_or_create_pricing_config(db)
+    if int(cfg.founder_seats_claimed or 0) >= int(cfg.founder_seat_cap or 0):
+        raise HTTPException(status_code=409, detail="Founder Lifetime seat cap reached")
+    return cfg
+
+
+def claim_founder_seat_atomic(db: Session, plan_id: str) -> None:
+    """Atomically increment founder_seats_claimed in SQL while under founder_seat_cap."""
+    if plan_id not in FOUNDER_LIFETIME_PLAN_IDS:
+        return
+    from app.services.billing_pricing_service import get_or_create_pricing_config
+
+    cfg = get_or_create_pricing_config(db)
+    result = db.execute(
+        text(
+            "UPDATE billing_pricing_config "
+            "SET founder_seats_claimed = founder_seats_claimed + 1 "
+            "WHERE id = :cfg_id AND founder_seats_claimed < founder_seat_cap"
+        ),
+        {"cfg_id": cfg.id},
+    )
+    if (result.rowcount or 0) == 0:
+        raise HTTPException(status_code=409, detail="Founder Lifetime seat cap reached")
+
+
 def resolve_checkout_amount(db: Session, user_id: str, plan_id: str) -> dict[str, Any]:
     from app.services.billing_pricing_service import get_effective_plan_price
 
     plan = get_plan_by_id(plan_id)
     if not plan or plan["id"] == "free" or str(plan["id"]).startswith("wealth_"):
         raise HTTPException(status_code=400, detail="Choose a PocketFi Pro plan.")
+
+    ensure_founder_seat_available(db, plan_id)
 
     priced_plan = dict(plan)
     priced_plan["price_inr"] = get_effective_plan_price(db, user_id, plan_id)
@@ -437,6 +472,8 @@ def fulfill_payment(
     plan = get_plan_by_id(payment.plan_id)
     if not plan:
         raise HTTPException(status_code=400, detail="Plan linked to payment no longer exists.")
+
+    claim_founder_seat_atomic(db, payment.plan_id)
 
     payment.status = "captured"
     _record_gateway_id(payment, provider_payment_id)

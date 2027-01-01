@@ -18,3 +18,14 @@ View your app in AI Studio: https://ai.studio/apps/5cdc3423-84cc-48fb-8998-88f56
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
+
+## Canonical Workspace
+
+The active PocketFi codebase lives at the repository root:
+
+- `src/` — frontend application
+- `backend/` — FastAPI backend, Alembic migrations, and pytest suite
+- `db/` — database assets and SQL scripts
+- `e2e/` — end-to-end tests
+
+The `pocketfi/` subdirectory is ignored and must not be edited, built, or deployed.

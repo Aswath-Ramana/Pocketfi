@@ -10,7 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.models.finance import UsageCounter
 from app.models.user import UserSubscription
-from app.models.billing import UserEntitlement
+from app.models.billing import BillingPricingConfig, UserEntitlement
+
+FOUNDER_LIFETIME_PLAN_CODES = {"pro_lifetime", "founder_lifetime"}
+FOUNDER_MONTHLY_AI_CREDITS_DEFAULT = 250
 
 PLAN_LIMITS: dict[str, dict[str, Any]] = {
     "free": {
@@ -282,6 +285,30 @@ def effective_numeric_cap(db: Session, user_id: str, metric: str, cap: int | Non
     return goal_slots_from_cycles(cap, _credit_cycles_completed(db, user_id))
 
 
+def get_founder_monthly_ai_credits(db: Session) -> int:
+    """Return the bounded monthly AI credit allowance for Founder/Pro Lifetime plans."""
+    cfg = db.query(BillingPricingConfig).order_by(BillingPricingConfig.updated_at.desc()).first()
+    if cfg is not None and cfg.founder_monthly_ai_credits is not None:
+        return max(0, int(cfg.founder_monthly_ai_credits))
+    return FOUNDER_MONTHLY_AI_CREDITS_DEFAULT
+
+
+def is_lifetime_plan(db: Session, user_id: str) -> bool:
+    ent = db.query(UserEntitlement).filter(UserEntitlement.user_id == user_id).first()
+    if not ent or not ent.premium:
+        return False
+    plan_code = (ent.plan_code or "").lower()
+    return bool(ent.lifetime or plan_code in FOUNDER_LIFETIME_PLAN_CODES)
+
+
+def get_monthly_ai_credit_limit(db: Session, user_id: str) -> int | None:
+    """Bound lifetime plans to founder_monthly_ai_credits instead of unbounded/higher quotas."""
+    if is_lifetime_plan(db, user_id):
+        return get_founder_monthly_ai_credits(db)
+    tier = get_plan_tier(db, user_id)
+    return get_plan_limits(tier).get("arthur_messages_per_month")
+
+
 def get_plan_limits(plan_tier: str) -> dict[str, Any]:
     return PLAN_LIMITS.get(plan_tier, PLAN_LIMITS["free"])
 
@@ -419,7 +446,7 @@ def check_usage_quota(
 ) -> None:
     tier = get_plan_tier(db, user_id)
     limits = get_plan_limits(tier)
-    cap = limits.get(metric)
+    cap = get_monthly_ai_credit_limit(db, user_id) if metric == "arthur_messages_per_month" else limits.get(metric)
     if cap is None:
         return
     if metric == "csv_imports_per_month":
@@ -465,7 +492,11 @@ def consume_usage_quota(db: Session, user_id: str, metric: str) -> dict[str, Any
     used = increment_usage(db, user_id, metric)
     tier = get_plan_tier(db, user_id)
     limits = dict(get_plan_limits(tier))
-    cap = limits.get(metric)
+    if metric == "arthur_messages_per_month":
+        cap = get_monthly_ai_credit_limit(db, user_id)
+        limits["arthur_messages_per_month"] = cap
+    else:
+        cap = limits.get(metric)
     if metric == "csv_imports_per_month" and isinstance(cap, int):
         cap = cap + earned_csv_import_bonus(_engagement_level(db, user_id))
         limits["csv_imports_per_month"] = cap
@@ -564,6 +595,7 @@ def _meter(metric: str, db: Session, user_id: str, limits: dict[str, Any]) -> di
 def get_entitlements_summary(db: Session, user_id: str) -> dict[str, Any]:
     tier = get_plan_tier(db, user_id)
     limits = dict(get_plan_limits(tier))
+    limits["arthur_messages_per_month"] = get_monthly_ai_credit_limit(db, user_id)
     if isinstance(limits.get("goals"), int):
         limits["goals"] = effective_numeric_cap(db, user_id, "goals", limits["goals"])
     if isinstance(limits.get("csv_imports_per_month"), int):

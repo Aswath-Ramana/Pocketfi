@@ -65,6 +65,9 @@ class BillingPricingConfig(Base):
     founder_lifetime_inr = Column(Numeric(12, 2), nullable=True)
     razorpay_plan_monthly_id = Column(String, nullable=True)
     razorpay_plan_annual_id = Column(String, nullable=True)
+    founder_seat_cap = Column(Integer, nullable=False, default=500, server_default="500")
+    founder_seats_claimed = Column(Integer, nullable=False, default=0, server_default="0")
+    founder_monthly_ai_credits = Column(Integer, nullable=False, default=250, server_default="250")
     updated_by = Column(String, nullable=True)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
