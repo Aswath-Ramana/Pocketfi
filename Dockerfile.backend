@@ -1,0 +1,42 @@
+# Root-native backend & worker image: Python 3.12 + FastAPI + Alembic + pdfplumber + Tesseract OCR
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ARG GIT_SHA=unknown
+ARG BUILD_TIME=unknown
+ARG VERSION=3.0.0
+
+ENV GIT_SHA=$GIT_SHA
+ENV BUILD_TIME=$BUILD_TIME
+ENV VERSION=$VERSION
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# System packages required for pdfplumber/OCR fallback and Postgres client tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tesseract-ocr \
+    tesseract-ocr-eng \
+    libpq5 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install locked Python dependencies from backend/
+COPY backend/requirements.lock.txt ./requirements.lock.txt
+RUN pip install --no-cache-dir -r requirements.lock.txt
+
+# Create non-root runtime user
+RUN groupadd -r appgroup && useradd -r -g appgroup -d /app -s /sbin/nologin appuser
+
+# Copy backend source & alembic migrations
+COPY backend/ ./
+RUN chmod +x docker-entrypoint.sh && chown -R appuser:appgroup /app
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=8s --start-period=30s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=5)"
+
+ENTRYPOINT ["./docker-entrypoint.sh"]

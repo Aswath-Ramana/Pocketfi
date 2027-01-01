@@ -1,0 +1,138 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pocketfi_db
+    restart: always
+    stop_grace_period: 30s
+    mem_limit: 1g
+    cpus: 1.0
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - pocketfi_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" || pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    image: ${POCKETFI_BACKEND_IMAGE:-pocketfi-backend:local}
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: pocketfi_backend
+    restart: always
+    stop_grace_period: 30s
+    mem_limit: 1g
+    cpus: 1.0
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:-}
+      REDIS_ENABLED: ${REDIS_ENABLED:-false}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      CLERK_ISSUER: ${CLERK_ISSUER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      RAZORPAY_MODE: ${RAZORPAY_MODE:-test}
+      AA_ENABLED: "false"
+      FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:3000}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://127.0.0.1:8000/api/v1}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - pocketfi_network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=8)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  worker:
+    image: ${POCKETFI_BACKEND_IMAGE:-pocketfi-backend:local}
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: pocketfi_worker
+    entrypoint: ["python", "worker.py"]
+    restart: always
+    stop_grace_period: 30s
+    mem_limit: 512m
+    cpus: 0.5
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      AA_ENABLED: "false"
+      WORKER_HEARTBEAT_PATH: /tmp/pocketfi_worker_heartbeat
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      - pocketfi_network
+    healthcheck:
+      test: ["CMD", "python", "scripts/worker_healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  frontend:
+    image: ${POCKETFI_FRONTEND_IMAGE:-pocketfi-frontend:local}
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_RAZORPAY_KEY_ID: ${VITE_RAZORPAY_KEY_ID:-}
+        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:-}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+    container_name: pocketfi_frontend
+    restart: always
+    stop_grace_period: 15s
+    mem_limit: 256m
+    cpus: 0.5
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - pocketfi_network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  pocketfi_network:
+    driver: bridge
+
+volumes:
+  postgres_data:

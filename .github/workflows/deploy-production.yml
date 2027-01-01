@@ -1,0 +1,117 @@
+name: Deploy Production
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    name: Build, Push GHCR & Deploy GCP VM
+    runs-on: ubuntu-latest
+    environment: production
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+
+    env:
+      GCP_PROJECT_ID: buildforward
+      GCP_ZONE: asia-south1-c
+      GCP_INSTANCE: pocketfi
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Resolve image tags
+        id: meta
+        run: |
+          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "backend_image=ghcr.io/${OWNER}/pocketfi-backend:${SHA}" >> "$GITHUB_OUTPUT"
+          echo "frontend_image=ghcr.io/${OWNER}/pocketfi-frontend:${SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build & push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.backend
+          push: true
+          tags: ${{ steps.meta.outputs.backend_image }}
+          build-args: |
+            GIT_SHA=${{ steps.meta.outputs.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build & push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.frontend
+          push: true
+          tags: ${{ steps.meta.outputs.frontend_image }}
+          build-args: |
+            VITE_RAZORPAY_KEY_ID=${{ vars.VITE_RAZORPAY_KEY_ID || '' }}
+            VITE_CLERK_PUBLISHABLE_KEY=${{ vars.VITE_CLERK_PUBLISHABLE_KEY || '' }}
+            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL || '/api/v1' }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Authenticate to GCP via Workload Identity
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ env.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT || secrets.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy on GCP VM via IAP tunnel
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          BACKEND_IMAGE: ${{ steps.meta.outputs.backend_image }}
+          FRONTEND_IMAGE: ${{ steps.meta.outputs.frontend_image }}
+          DEPLOY_DIR: ${{ vars.GCP_DEPLOY_DIR || '~/pocketfi_g' }}
+        run: |
+          gcloud compute ssh "${{ env.GCP_INSTANCE }}" \
+            --project "${{ env.GCP_PROJECT_ID }}" \
+            --zone "${{ env.GCP_ZONE }}" \
+            --tunnel-through-iap \
+            --command "bash -euo pipefail -c '
+              echo \"$GHCR_TOKEN\" | docker login ghcr.io -u \"$GHCR_USER\" --password-stdin
+              cd $DEPLOY_DIR
+              export POCKETFI_BACKEND_IMAGE=\"$BACKEND_IMAGE\"
+              export POCKETFI_FRONTEND_IMAGE=\"$FRONTEND_IMAGE\"
+              docker compose pull backend worker frontend
+              docker compose run --rm --entrypoint python backend -m alembic upgrade head
+              docker compose up -d backend worker frontend
+              for i in \$(seq 1 12); do
+                if curl -sf http://127.0.0.1:8000/health/ready > /dev/null; then
+                  echo \"Backend readiness check PASSED\"
+                  exit 0
+                fi
+                sleep 5
+              done
+              echo \"Backend readiness check FAILED\" >&2
+              exit 1
+            '"
