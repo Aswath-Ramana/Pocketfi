@@ -1,0 +1,6 @@
+{
+  "name": "PocketFi",
+  "description": "Personal finance, budgeting, portfolio, and FIRE planning workspace in INR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

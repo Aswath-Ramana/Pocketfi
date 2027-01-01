@@ -1,0 +1,28 @@
+[
+  {
+    "testId": "WEB-012",
+    "sheet": "FAQ",
+    "route": "/faq",
+    "title": "FAQ page accordion/interaction",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 1300,
+    "screenshotPath": "FAQ/screenshots/WEB-012_PASS.png",
+    "error": null,
+    "notes": "FAQ rendered 20 accordion items across 5 sections; toggled 3 questions open/closed. Nav stable: true."
+  },
+  {
+    "testId": "BRW-003",
+    "sheet": "FAQ",
+    "route": "/faq",
+    "title": "FAQ",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 872,
+    "screenshotPath": "FAQ/screenshots/BRW-003_PASS.png",
+    "error": null,
+    "notes": "FAQ smoke passed: 20 accordion items rendered, 1 region panel(s) expanded by default."
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "testId": "WEB-009",
+    "sheet": "Features",
+    "route": "/features",
+    "title": "Features page content and CTAs",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 932,
+    "screenshotPath": "Features/screenshots/WEB-009_PASS.png",
+    "error": null,
+    "notes": "Features page renders all pillar sections and primary CTAs."
+  },
+  {
+    "testId": "WEB-014",
+    "sheet": "Features",
+    "route": "/features",
+    "title": "404 page for unknown public route",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 761,
+    "screenshotPath": "Features/screenshots/WEB-014_PASS.png",
+    "error": null,
+    "notes": "Unknown hash route safely redirected to login view."
+  },
+  {
+    "testId": "WEB-015",
+    "sheet": "Features",
+    "route": "/features",
+    "title": "Cross-page navigation preserves scroll reset",
+    "priority": "Low",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 5404,
+    "screenshotPath": "Features/screenshots/WEB-015_PASS.png",
+    "error": null,
+    "notes": "Cross-page navigation reset scroll position (scrollY=0)."
+  },
+  {
+    "testId": "WEB-016",
+    "sheet": "Features",
+    "route": "/features",
+    "title": "External links open safely",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 876,
+    "screenshotPath": "Features/screenshots/WEB-016_PASS.png",
+    "error": null,
+    "notes": "All target=_blank external links include safe rel=noopener attributes."
+  },
+  {
+    "testId": "BRW-001",
+    "sheet": "Features",
+    "route": "/features",
+    "title": "Features",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 830,
+    "screenshotPath": "Features/screenshots/BRW-001_PASS.png",
+    "error": null,
+    "notes": "Features smoke check passed with visible h1."
+  }
+]

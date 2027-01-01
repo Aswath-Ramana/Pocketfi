@@ -1,0 +1,675 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Bell,
+  Calculator,
+  CalendarCheck,
+  Check,
+  Eye,
+  EyeOff,
+  FileUp,
+  Flame,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Moon,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PieChart,
+  Plus,
+  Receipt,
+  Search,
+  Settings,
+  Shield,
+  Sparkles,
+  Sun,
+  Target,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { usePocketFi } from '../store/PocketFiContext';
+import { RoutePath } from '../types';
+import { formatDateShort } from '../utils/format';
+import {
+  DesktopQuickActionsFab,
+  MobileArthurWidget,
+  OfflineSyncBanner,
+} from './GlobalFloatingWidgets';
+
+interface NavEntry {
+  label: string;
+  path: RoutePath;
+  hash?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  match: (path: RoutePath, hash: string) => boolean;
+}
+
+const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
+  {
+    heading: 'Overview',
+    items: [
+      {
+        label: 'Overview',
+        path: '/app/overview',
+        icon: LayoutDashboard,
+        match: (p) => p === '/app/overview',
+      },
+    ],
+  },
+  {
+    heading: 'My Money',
+    items: [
+      {
+        label: 'Transactions',
+        path: '/app/ledger',
+        icon: Receipt,
+        match: (p) => p === '/app/ledger',
+      },
+      {
+        label: 'Budget',
+        path: '/app/budget',
+        icon: Wallet,
+        match: (p) => p === '/app/budget',
+      },
+    ],
+  },
+  {
+    heading: 'Plan',
+    items: [
+      {
+        label: 'Portfolio',
+        path: '/app/assets',
+        hash: 'assets',
+        icon: PieChart,
+        match: (p) => p === '/app/assets',
+      },
+      {
+        label: 'Goals',
+        path: '/app/goals',
+        icon: Target,
+        match: (p) => p === '/app/goals' || p === '/app/fire',
+      },
+    ],
+  },
+  {
+    heading: 'Intelligence',
+    items: [
+      {
+        label: 'Arthur',
+        path: '/app/arthur',
+        icon: Sparkles,
+        match: (p) => p === '/app/arthur',
+      },
+    ],
+  },
+  {
+    heading: 'Learn',
+    items: [
+      {
+        label: 'Learning',
+        path: '/app/learning',
+        icon: GraduationCap,
+        match: (p) => p === '/app/learning',
+      },
+    ],
+  },
+];
+
+const PAGE_TITLES: Partial<Record<RoutePath, string>> = {
+  '/app/overview': 'Overview',
+  '/app/assets': 'Portfolio',
+  '/app/ledger': 'Transactions',
+  '/app/budget': 'Budget',
+  '/app/goals': 'Goals & FIRE Planner',
+  '/app/fire': 'FIRE Planner',
+  '/app/arthur': 'Arthur AI',
+  '/app/import': 'Statement Import',
+  '/app/calculators': 'Calculators',
+  '/app/learning': 'Learning Academy',
+  '/app/settings': 'Settings',
+  '/app/feedback': 'Feedback',
+  '/app/admin': 'Admin Console',
+  '/app/login': 'Sign In',
+  '/app/signup': 'Create Account',
+  '/app/onboarding': 'Workspace Setup',
+  '/app/sso/callback': 'Verifying Sign-In',
+  '/app/billing/success': 'Payment Confirmed',
+  '/app/billing/failure': 'Payment Failed',
+  '/app/billing/pending': 'Payment Pending',
+};
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const {
+    state,
+    route,
+    navigate,
+    setCommandOpen,
+    setQuickAddOpen,
+    setTheme,
+    togglePrivacyMask,
+    markNotificationRead,
+    markAllNotificationsRead,
+    completeDailyCheckIn,
+    setAuthenticated,
+    betaAssessment,
+    runBetaMigration,
+    dismissBetaMigration,
+    isDemoPreview,
+    setDemoPreview,
+    pushToast,
+  } = usePocketFi();
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'checkin' | 'notif' | 'profile' | null>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const unreadCount = state.notifications.filter((n) => !n.read).length;
+  const pageTitle = PAGE_TITLES[route.path] ?? 'PocketFi';
+
+  const initials = state.profile.name
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const moreGridItems: { label: string; path: RoutePath; hash?: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }[] = [
+    { label: 'Portfolio', path: '/app/assets', hash: 'assets', icon: PieChart },
+    { label: 'Budgets & Envelopes', path: '/app/budget', icon: Wallet },
+    { label: 'Goals & FIRE', path: '/app/goals', icon: Target },
+    { label: 'Arthur AI', path: '/app/arthur', icon: Sparkles },
+    { label: 'Calculators', path: '/app/calculators', icon: Calculator },
+    { label: 'Academy', path: '/app/learning', icon: GraduationCap },
+    { label: 'Statement Import', path: '/app/import', icon: FileUp },
+    { label: 'Feedback', path: '/app/feedback', icon: MessageSquare },
+    { label: 'Settings', path: '/app/settings', icon: Settings },
+    { label: 'Admin', path: '/app/admin', icon: Shield, adminOnly: true },
+  ];
+
+  const isDark =
+    state.theme === 'dark' ||
+    (state.theme === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  return (
+    <div
+      className={`min-h-screen flex bg-[#f8f9fa] dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 ${
+        state.density === 'compact' ? 'density-compact' : 'density-cozy'
+      }`}
+    >
+      {/* Fixed full-height collapsible desktop sidebar */}
+      <aside
+        className={`hidden lg:flex flex-col fixed top-0 left-0 bottom-0 z-30 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-[width] duration-200 ${
+          collapsed ? 'w-[68px]' : 'w-[248px]'
+        }`}
+      >
+        {/* Brand row */}
+        <div className="h-14 flex items-center justify-between px-4 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate('/app/overview')}
+            className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+          >
+            <span className="h-7 w-7 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center font-display font-bold text-sm shrink-0">
+              P
+            </span>
+            {!collapsed && (
+              <span className="font-display font-semibold text-base tracking-tight whitespace-nowrap truncate">
+                PocketFi
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Navigation sections */}
+        <nav className="flex-1 overflow-y-auto no-scrollbar px-2.5 py-3 space-y-4">
+          {SIDEBAR_SECTIONS.map((section) => (
+            <div key={section.heading}>
+              {!collapsed && (
+                <div className="px-2.5 mb-1 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                  {section.heading}
+                </div>
+              )}
+              <div className="space-y-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.match(route.path, route.hash);
+                  return (
+                    <button
+                      key={`${item.path}_${item.label}`}
+                      type="button"
+                      title={collapsed ? item.label : undefined}
+                      onClick={() => navigate(item.path, item.hash ?? '')}
+                      className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
+                      } ${collapsed ? 'justify-center' : ''}`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer links */}
+        <div className="border-t border-zinc-200 dark:border-zinc-800 px-2.5 py-2.5 space-y-0.5 shrink-0">
+          {[
+            { label: 'Feedback', path: '/app/feedback' as RoutePath, icon: MessageSquare },
+            { label: 'Settings', path: '/app/settings' as RoutePath, icon: Settings },
+            ...(state.profile.role === 'admin'
+              ? [{ label: 'Admin', path: '/app/admin' as RoutePath, icon: Shield }]
+              : []),
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = route.path === item.path;
+            return (
+              <button
+                key={item.path}
+                type="button"
+                title={collapsed ? item.label : undefined}
+                onClick={() => navigate(item.path)}
+                className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
+                } ${collapsed ? 'justify-center' : ''}`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+
+      {/* Single vertical scroll container beside sidebar */}
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-[margin-left] duration-200 ${
+          collapsed ? 'lg:ml-[68px]' : 'lg:ml-[248px]'
+        }`}
+      >
+        {/* Sticky compact top bar */}
+        <header
+          ref={headerRef}
+          className="sticky top-0 z-20 h-14 flex items-center justify-between gap-3 px-4 lg:px-6 border-b border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md"
+        >
+          {/* Left: collapse toggle + page title */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              aria-label="Toggle sidebar"
+              onClick={() => setCollapsed((c) => !c)}
+              className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer shrink-0"
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setMoreOpen(true)}
+              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer shrink-0"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <h1 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 truncate whitespace-nowrap">
+              {pageTitle}
+            </h1>
+          </div>
+
+          {/* Right: search trigger, check-in, notifications, profile */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="hidden sm:flex items-center gap-2 h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer whitespace-nowrap"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span>Search</span>
+              <span className="font-mono text-[10px] text-zinc-400 ml-2">⌘K</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Search commands"
+              onClick={() => setCommandOpen(true)}
+              className="sm:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              aria-label={state.profile.privacyMasked ? 'Show balances' : 'Hide balances'}
+              title={state.profile.privacyMasked ? 'Show balances' : 'Mask balances'}
+              onClick={togglePrivacyMask}
+              className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+            >
+              {state.profile.privacyMasked ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+
+            {/* Daily check-in popover trigger */}
+            <button
+              type="button"
+              aria-label="Daily check-in"
+              onClick={() => setOpenMenu((m) => (m === 'checkin' ? null : 'checkin'))}
+              className="h-8 w-8 flex items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+            >
+              <CalendarCheck className="h-4 w-4" />
+            </button>
+
+            {/* Notifications popover trigger */}
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => setOpenMenu((m) => (m === 'notif' ? null : 'notif'))}
+              className="relative h-8 w-8 flex items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-600" />
+              )}
+            </button>
+
+            {/* Profile menu trigger */}
+            <button
+              type="button"
+              aria-label="Profile menu"
+              onClick={() => setOpenMenu((m) => (m === 'profile' ? null : 'profile'))}
+              className="h-8 w-8 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-semibold flex items-center justify-center cursor-pointer ml-1"
+            >
+              {initials}
+            </button>
+
+            {/* Daily Check-in Popover */}
+            {openMenu === 'checkin' && (
+              <div className="absolute right-0 top-11 w-72 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg p-4 space-y-3 z-40">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">Daily Check-In</span>
+                  <span className="text-xs font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {state.profile.dailyStreak} day streak
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                  Review today’s entries, verify un-reconciled cards, and keep your savings rhythm steady.
+                </p>
+                <button
+                  type="button"
+                  disabled={state.hasSeenCheckInToday}
+                  onClick={() => {
+                    completeDailyCheckIn();
+                    setOpenMenu(null);
+                  }}
+                  className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-zinc-200 dark:disabled:bg-zinc-800 disabled:text-zinc-500 cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  {state.hasSeenCheckInToday ? 'Checked in today' : 'Complete Check-In'}
+                </button>
+              </div>
+            )}
+
+            {/* Notifications Popover */}
+            {openMenu === 'notif' && (
+              <div className="absolute right-0 top-11 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg overflow-hidden z-40">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 dark:border-zinc-800">
+                  <span className="text-sm font-semibold">Notifications</span>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={markAllNotificationsRead}
+                      className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-72 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {state.notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => {
+                        markNotificationRead(n.id);
+                        setOpenMenu(null);
+                        if (n.route) navigate(n.route);
+                      }}
+                      className={`w-full text-left px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 cursor-pointer ${
+                        n.read ? 'opacity-65' : ''
+                      }`}
+                    >
+                      <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100">{n.title}</div>
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{n.detail}</div>
+                      <div className="text-[11px] font-mono text-zinc-400 mt-1">{formatDateShort(n.date)}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Profile & Quick Switcher Menu */}
+            {openMenu === 'profile' && (
+              <div className="absolute right-0 top-11 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg p-2 z-40">
+                <div className="px-3 py-2 border-b border-zinc-200 dark:border-zinc-800 mb-1">
+                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                    {state.profile.name}
+                  </div>
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                    {state.profile.email} · {state.profile.planTier === 'pro' ? 'Pro' : 'Free'}
+                  </div>
+                </div>
+
+                {/* Theme quick toggle */}
+                <button
+                  type="button"
+                  onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                  className="w-full flex items-center justify-between px-3 py-2 text-xs rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                    Appearance
+                  </span>
+                  <span className="text-zinc-500 capitalize">{state.theme}</span>
+                </button>
+
+                <div className="border-t border-zinc-200 dark:border-zinc-800 pt-1 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setAuthenticated(false);
+                      navigate('/app/login');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-600 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </header>
+
+        <OfflineSyncBanner />
+
+        {state.profile.role === 'admin' && isDemoPreview && (
+          <div className="px-4 lg:px-6 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3 text-xs">
+            <span className="text-amber-900 dark:text-amber-200 font-medium">
+              Admin Demo Workspace Active — displaying isolated sample data (live backend writes disabled).
+            </span>
+            <button
+              type="button"
+              onClick={() => setDemoPreview(false)}
+              className="px-2.5 py-1 rounded-md bg-amber-600 text-white font-medium hover:bg-amber-700 cursor-pointer"
+            >
+              Return to Live
+            </button>
+          </div>
+        )}
+
+        {betaAssessment?.hasBetaData && !betaAssessment.alreadyMigrated && (
+          <div className="px-4 lg:px-6 py-2.5 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="text-emerald-900 dark:text-emerald-100">
+              Found previous beta local data ({betaAssessment.counts.accounts} accounts,{' '}
+              {betaAssessment.counts.transactions} transactions, {betaAssessment.counts.goals} goals). A backup was
+              saved locally.
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void runBetaMigration()}
+                className="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-medium hover:bg-emerald-700 cursor-pointer"
+              >
+                Import to Account
+              </button>
+              <button
+                type="button"
+                onClick={dismissBetaMigration}
+                className="px-2.5 py-1 rounded-md border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Scrollable main page canvas */}
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 lg:px-6 pt-5 pb-24 lg:pb-10">
+          {children}
+        </main>
+      </div>
+
+      <MobileArthurWidget />
+      <DesktopQuickActionsFab />
+
+      {/* Mobile 5-slot sticky bottom bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-16 grid grid-cols-5 items-center border-t border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md"
+      >
+        <button
+          type="button"
+          onClick={() => navigate('/app/overview')}
+          className={`flex flex-col items-center justify-center gap-0.5 h-full cursor-pointer ${
+            route.path === '/app/overview' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'
+          }`}
+        >
+          <LayoutDashboard className="h-5 w-5" />
+          <span className="text-[10px] font-medium">Overview</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/app/ledger')}
+          className={`flex flex-col items-center justify-center gap-0.5 h-full cursor-pointer ${
+            route.path === '/app/ledger' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'
+          }`}
+        >
+          <Receipt className="h-5 w-5" />
+          <span className="text-[10px] font-medium">Ledger</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label="Quick Add"
+          onClick={() => setQuickAddOpen(true)}
+          className="flex items-center justify-center h-full cursor-pointer"
+        >
+          <span className="h-10 w-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <Plus className="h-5 w-5" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/app/fire')}
+          className={`flex flex-col items-center justify-center gap-0.5 h-full cursor-pointer ${
+            route.path === '/app/fire' || route.path === '/app/goals'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-zinc-500 dark:text-zinc-400'
+          }`}
+        >
+          <Flame className="h-5 w-5" />
+          <span className="text-[10px] font-medium">FIRE</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          className={`flex flex-col items-center justify-center gap-0.5 h-full cursor-pointer ${
+            moreOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'
+          }`}
+        >
+          <MoreHorizontal className="h-5 w-5" />
+          <span className="text-[10px] font-medium">More</span>
+        </button>
+      </nav>
+
+      {/* Mobile More Grid Sheet */}
+      {moreOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px]"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            className="w-full rounded-t-2xl border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 pb-8 max-h-[82vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto mb-3" />
+            <div className="flex items-center justify-between mb-4 px-1">
+              <h3 className="text-base font-semibold">All Sections</h3>
+              <button
+                type="button"
+                aria-label="Close sections sheet"
+                onClick={() => setMoreOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-500 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {moreGridItems
+                .filter((i) => !i.adminOnly || state.profile.role === 'admin')
+                .map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        navigate(item.path, item.hash ?? '');
+                      }}
+                      className="flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 min-h-[76px] cursor-pointer text-center"
+                    >
+                      <Icon className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
+                      <span className="text-[11px] font-medium leading-tight text-zinc-700 dark:text-zinc-300">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

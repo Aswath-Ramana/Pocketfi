@@ -1,0 +1,28 @@
+[
+  {
+    "testId": "WEB-010",
+    "sheet": "Security",
+    "route": "/security",
+    "title": "Security page trust messaging",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 1219,
+    "screenshotPath": "Security/screenshots/WEB-010_PASS.png",
+    "error": null,
+    "notes": "Security trust messaging rendered with zero broken images and no mobile overflow."
+  },
+  {
+    "testId": "SEC-NEW-001",
+    "sheet": "Security",
+    "route": "/security",
+    "title": "Verify /security page renders trust badges, encryption details, and CTA links",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 2224,
+    "screenshotPath": "Security/screenshots/SEC-NEW-001_PASS.png",
+    "error": null,
+    "notes": "Security page disclosures, theme toggle, CTAs, and 375px layout verified."
+  }
+]

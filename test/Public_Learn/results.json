@@ -1,0 +1,54 @@
+[
+  {
+    "testId": "LRN-001",
+    "sheet": "Public_Learn",
+    "route": "/learn, /learn/:slug",
+    "title": "Public Learn Hub article cards, difficulty badges, and topic tags",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 775,
+    "screenshotPath": "Public_Learn/screenshots/LRN-001_PASS.png",
+    "error": null,
+    "notes": "Learning Hub rendered 4 article cards with category labels and reading time badges."
+  },
+  {
+    "testId": "LRN-002",
+    "sheet": "Public_Learn",
+    "route": "/learn, /learn/:slug",
+    "title": "Public Article Reader markdown rendering and TOC navigation",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 798,
+    "screenshotPath": "Public_Learn/screenshots/LRN-002_PASS.png",
+    "error": null,
+    "notes": "Article Reader rendered \"Mastering the 50 / 30 / 20 Rule in India\" with reading time, body content, and Key Takeaways section."
+  },
+  {
+    "testId": "LRN-003",
+    "sheet": "Public_Learn",
+    "route": "/learn, /learn/:slug",
+    "title": "In-article interactive widget and lesson completion conversion trigger",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 984,
+    "screenshotPath": "Public_Learn/screenshots/LRN-003_PASS.png",
+    "error": null,
+    "notes": "Article conversion banner (\"Save this plan — create free account\") navigated cleanly to /app/signup."
+  },
+  {
+    "testId": "PLRN-NEW-001",
+    "sheet": "Public_Learn",
+    "route": "/learn, /learn/:slug",
+    "title": "Verify unknown /learn/:slug shows graceful fallback",
+    "priority": "Low",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 1084,
+    "screenshotPath": "Public_Learn/screenshots/PLRN-NEW-001_PASS.png",
+    "error": null,
+    "notes": "Unknown slug showed graceful \"Article not found\" state and Back to Learning Hub navigated to /learn."
+  }
+]

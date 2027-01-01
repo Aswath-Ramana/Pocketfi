@@ -1,0 +1,18 @@
+{
+  "name": "PocketFi — Personal Finance, Portfolio & FIRE Planner",
+  "short_name": "PocketFi",
+  "description": "Personal finance, budgeting, portfolio, and FIRE planning workspace in INR.",
+  "start_url": "/#/app/overview",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "testId": "ILRN-NEW-002",
+    "sheet": "Learning",
+    "route": "/app/learning",
+    "title": "Toggle completed lesson back to incomplete",
+    "priority": "Low",
+    "launchGate": "No",
+    "status": "FAIL",
+    "durationMs": 10951,
+    "screenshotPath": "Learning/screenshots/ILRN-NEW-002_FAIL.png",
+    "error": "\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: /PocketFi Academy/i })\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: /PocketFi Academy/i }) with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: /PocketFi Academy/i })\u001b[22m\n",
+    "notes": ""
+  },
+  {
+    "testId": "ILRN-NEW-001",
+    "sheet": "Learning",
+    "route": "/app/learning",
+    "title": "Read lesson modal and toggle completion updates progress bar",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "FAIL",
+    "durationMs": 10899,
+    "screenshotPath": "Learning/screenshots/ILRN-NEW-001_FAIL.png",
+    "error": "\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: /PocketFi Academy/i })\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: /PocketFi Academy/i }) with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: /PocketFi Academy/i })\u001b[22m\n",
+    "notes": ""
+  }
+]

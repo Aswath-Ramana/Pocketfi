@@ -1,0 +1,28 @@
+[
+  {
+    "testId": "WEB-013",
+    "sheet": "Contact",
+    "route": "/contact",
+    "title": "Contact page form or support channel",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 892,
+    "screenshotPath": "Contact/screenshots/WEB-013_PASS.png",
+    "error": null,
+    "notes": "Contact channel (mailto:support@pocketfi.in) and all form fields visible. Client-side validation blocked empty and invalid-email submits (\"Please enter your name, a valid email address, a subject, and a message.\"). No live email submitted."
+  },
+  {
+    "testId": "WEB-030B",
+    "sheet": "Contact",
+    "route": "/contact",
+    "title": "Empty contact form does not submit",
+    "priority": "High",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 975,
+    "screenshotPath": "Contact/screenshots/WEB-030B_PASS.png",
+    "error": null,
+    "notes": "Empty contact form triggered client-side validation alert without sending POST /api/v1/feedback."
+  }
+]

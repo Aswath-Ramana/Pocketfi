@@ -1,0 +1,67 @@
+[
+  {
+    "testId": "BL-001",
+    "sheet": "Pricing",
+    "route": "/pricing",
+    "title": "Pricing catalog display & billing cycle options",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 912,
+    "screenshotPath": "Pricing/screenshots/BL-001_PASS.png",
+    "error": null,
+    "notes": "Displayed Free (₹0) and Pro Monthly/Annual/Lifetime options."
+  },
+  {
+    "testId": "WEB-017",
+    "sheet": "Pricing",
+    "route": "/pricing",
+    "title": "Public pricing page plan matrix",
+    "priority": "Critical",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 1010,
+    "screenshotPath": "Pricing/screenshots/WEB-017_PASS.png",
+    "error": null,
+    "notes": "Pricing matrix table visible and /api/v1/billing/plans returned 200."
+  },
+  {
+    "testId": "WEB-018",
+    "sheet": "Pricing",
+    "route": "/pricing",
+    "title": "Pricing CTA starts in-app upgrade path",
+    "priority": "Critical",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 1575,
+    "screenshotPath": "Pricing/screenshots/WEB-018_PASS.png",
+    "error": null,
+    "notes": "Pricing upgrade CTA navigated cleanly to http://localhost:3000/#/app/signup."
+  },
+  {
+    "testId": "WEB-031",
+    "sheet": "Pricing",
+    "route": "/pricing",
+    "title": "Pricing, refund, cancellation, and subscription terms are consistent",
+    "priority": "Critical",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 1313,
+    "screenshotPath": "Pricing/screenshots/WEB-031_PASS.png",
+    "error": null,
+    "notes": "Pricing, Refund Policy, and Cancellation Policy pages all render consistently."
+  },
+  {
+    "testId": "PRC-NEW-001",
+    "sheet": "Pricing",
+    "route": "/pricing",
+    "title": "Verify Free vs Pro (₹49/mo, ₹499/yr, ₹999 lifetime) matches backend & has no hardcoded promo codes",
+    "priority": "Critical",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 1738,
+    "screenshotPath": "Pricing/screenshots/PRC-NEW-001_PASS.png",
+    "error": null,
+    "notes": "Prices and quotas match /api/v1/billing/plans with no hardcoded promo codes."
+  }
+]

@@ -1,0 +1,93 @@
+[
+  {
+    "testId": "WEB-019",
+    "sheet": "Legal_Policies",
+    "route": "/terms, /privacy, /refund, /cancel",
+    "title": "Terms of Service page completeness",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 842,
+    "screenshotPath": "Legal_Policies/screenshots/WEB-019_PASS.png",
+    "error": null,
+    "notes": "Terms of Service verified (6/6 checks passed)."
+  },
+  {
+    "testId": "WEB-020",
+    "sheet": "Legal_Policies",
+    "route": "/terms, /privacy, /refund, /cancel",
+    "title": "Privacy Policy DPDP alignment",
+    "priority": "Critical",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 777,
+    "screenshotPath": "Legal_Policies/screenshots/WEB-020_PASS.png",
+    "error": null,
+    "notes": "Privacy Notice verified (5/5 checks passed). AI usage explicitly mentioned: false."
+  },
+  {
+    "testId": "WEB-021",
+    "sheet": "Legal_Policies",
+    "route": "/terms, /privacy, /refund, /cancel",
+    "title": "Refund policy page",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 786,
+    "screenshotPath": "Legal_Policies/screenshots/WEB-021_PASS.png",
+    "error": null,
+    "notes": "Refund Policy verified (window=true, annual=true, lifetime=true, razorpayNamed=false)."
+  },
+  {
+    "testId": "WEB-022",
+    "sheet": "Legal_Policies",
+    "route": "/terms, /privacy, /refund, /cancel",
+    "title": "Cancellation policy page",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 834,
+    "screenshotPath": "Legal_Policies/screenshots/WEB-022_PASS.png",
+    "error": null,
+    "notes": "Cancellation Policy verified (settingsPath=true, periodEnd=true, lifetime=true)."
+  },
+  {
+    "testId": "WEB-008B",
+    "sheet": "Legal_Policies",
+    "route": "/terms, /privacy, /refund, /cancel",
+    "title": "Refund policy",
+    "priority": "High",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 837,
+    "screenshotPath": "Legal_Policies/screenshots/WEB-008B_PASS.png",
+    "error": null,
+    "notes": "Refund policy smoke check passed (/refund-policy rendered heading, last-updated date, and refund copy)."
+  },
+  {
+    "testId": "WEB-008C",
+    "sheet": "Legal_Policies",
+    "route": "/terms, /privacy, /refund, /cancel",
+    "title": "Cancellation policy",
+    "priority": "High",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 1290,
+    "screenshotPath": "Legal_Policies/screenshots/WEB-008C_PASS.png",
+    "error": null,
+    "notes": "Cancellation policy smoke check passed (/cancellation-policy rendered heading, last-updated date, and cancellation copy)."
+  },
+  {
+    "testId": "LEG-NEW-001",
+    "sheet": "Legal_Policies",
+    "route": "/terms, /privacy, /refund, /cancel",
+    "title": "Verify /privacy aligns with PRV-003/PRV-006 retention periods",
+    "priority": "High",
+    "launchGate": "Yes",
+    "status": "PASS",
+    "durationMs": 972,
+    "screenshotPath": "Legal_Policies/screenshots/LEG-NEW-001_PASS.png",
+    "error": null,
+    "notes": "Privacy consent version 2026.10.26 & masking verified. Gaps noted for policy alignment: explicit OTP 24h retention text; explicit raw SMS 30-day opt-in retention text."
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "testId": "WEB-011",
+    "sheet": "About",
+    "route": "/about",
+    "title": "About page loads team/mission content",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 1088,
+    "screenshotPath": "About/screenshots/WEB-011_PASS.png",
+    "error": null,
+    "notes": "About page mission, 7-point philosophy, header, and footer verified."
+  },
+  {
+    "testId": "BRW-002",
+    "sheet": "About",
+    "route": "/about",
+    "title": "About",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 837,
+    "screenshotPath": "About/screenshots/BRW-002_PASS.png",
+    "error": null,
+    "notes": "About browser smoke check passed (1611 chars, h1 visible)."
+  }
+]

@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+pocketfi/
+backend/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+test result/
+test/.auth/
+test/.logs/
+backups/

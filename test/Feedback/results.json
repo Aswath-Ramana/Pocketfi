@@ -1,0 +1,54 @@
+[
+  {
+    "testId": "ST-006",
+    "sheet": "Feedback",
+    "route": "/app/feedback",
+    "title": "Submit support ticket / inquiry with automated confirmation",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "FAIL",
+    "durationMs": 10927,
+    "screenshotPath": "Feedback/screenshots/ST-006_FAIL.png",
+    "error": "\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: /Share Feedback/i })\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: /Share Feedback/i }) with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: /Share Feedback/i })\u001b[22m\n",
+    "notes": ""
+  },
+  {
+    "testId": "FB-NEW-001",
+    "sheet": "Feedback",
+    "route": "/app/feedback",
+    "title": "Submit feedback with category, subject, and message",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "FAIL",
+    "durationMs": 3261,
+    "screenshotPath": "Feedback/screenshots/FB-NEW-001_FAIL.png",
+    "error": "Rate limit exceeded for authenticated tier. Please wait before making more requests.",
+    "notes": "Submitted feedback entry (banner=true, inHistory=false)."
+  },
+  {
+    "testId": "FB-NEW-003",
+    "sheet": "Feedback",
+    "route": "/app/feedback",
+    "title": "Verify empty state and \"Write Feedback\" focus action",
+    "priority": "Low",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 1269,
+    "screenshotPath": "Feedback/screenshots/FB-NEW-003_PASS.png",
+    "error": null,
+    "notes": "Empty state \"Write Feedback\" button focused #feedback-subject: true."
+  },
+  {
+    "testId": "FB-NEW-002",
+    "sheet": "Feedback",
+    "route": "/app/feedback",
+    "title": "Prevent empty or whitespace-only feedback submission",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "FAIL",
+    "durationMs": 10917,
+    "screenshotPath": "Feedback/screenshots/FB-NEW-002_FAIL.png",
+    "error": "\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: /Share Feedback/i })\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: /Share Feedback/i }) with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: /Share Feedback/i })\u001b[22m\n",
+    "notes": ""
+  }
+]

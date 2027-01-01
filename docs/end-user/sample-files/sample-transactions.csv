@@ -1,0 +1,13 @@
+date,description,amount,currency,type,category,from_account,to_account,notes
+2026-10-01,October salary,180000,INR,income,Earned,Employer,HDFC Salary,Take-home pay
+2026-10-02,Rent,28000,INR,expense,Home,HDFC Salary,,October rent
+2026-10-03,Electricity and water,3200,INR,expense,Home,HDFC Salary,,Utilities
+2026-10-04,Groceries,6400,INR,expense,Food,HDFC Salary,,Weekly groceries
+2026-10-05,Appa Medicines,860,INR,expense,Health,HDFC Salary,,Medical
+2026-10-06,Metro and fuel,2100,INR,expense,Transport,HDFC Salary,,Commute
+2026-10-08,Dining out,1450,INR,expense,Food,ICICI Card,,Weekend dinner
+2026-10-10,Clothes,3200,INR,expense,Shopping,ICICI Card,,Shopping
+2026-10-12,Movie and snacks,900,INR,expense,Fun,ICICI Card,,Fun
+2026-10-15,Car loan EMI,23576,INR,expense,Home,HDFC Salary,,Vehicle loan EMI
+2026-10-20,Index fund SIP,15000,INR,expense,Savings,HDFC Salary,Nifty index fund,Monthly SIP
+2026-10-25,Dividend,1200,INR,income,Investment,Nifty index fund,HDFC Salary,Investment income

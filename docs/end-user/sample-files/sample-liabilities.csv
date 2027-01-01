@@ -1,0 +1,3 @@
+name,liability_type,outstanding_amount,original_amount,interest_rate,emi_amount,lender_bank,notes
+Car Loan,Vehicle Loan,920000,920000,9,23576,HDFC Bank,Sample vehicle loan
+ICICI Card,Credit Card,22480,22480,0,0,ICICI Bank,Sample card balance owed

@@ -1,0 +1,6 @@
+name,asset_class,quantity,unit_price,current_value,invested_value,notes
+Nifty index fund,Index Funds & Equity ETFs,420,1000,420000,380000,Sample demat holding
+EPF,EPF / VPF,1,610000,610000,610000,Retirement account
+Sovereign gold bond,Sovereign Gold Bonds (Yield),10,7200,72000,65000,Sample gold holding
+HDFC Salary,Savings Bank Account,1,48000,48000,48000,Bank balance
+Cash wallet,Cash in Hand,1,6400,6400,6400,Cash in hand

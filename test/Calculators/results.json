@@ -1,0 +1,28 @@
+[
+  {
+    "testId": "ICALC-NEW-001",
+    "sheet": "Calculators",
+    "route": "/app/calculators",
+    "title": "Verify in-app calculators auto-seed from user financial profile",
+    "priority": "High",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 1718,
+    "screenshotPath": "Calculators/screenshots/ICALC-NEW-001_PASS.png",
+    "error": null,
+    "notes": "Verified seeded calculator tabs: FIRE(6 inputs), Retirement(6 inputs), Net Worth(2 inputs); API HTTP 200."
+  },
+  {
+    "testId": "ICALC-NEW-002",
+    "sheet": "Calculators",
+    "route": "/app/calculators",
+    "title": "Switch across all calculator tabs cleanly on desktop & mobile",
+    "priority": "Medium",
+    "launchGate": "No",
+    "status": "PASS",
+    "durationMs": 2829,
+    "screenshotPath": "Calculators/screenshots/ICALC-NEW-002_PASS.png",
+    "error": null,
+    "notes": "Switched all 10 calculator tabs; mobile page overflow=0px; pageErrors=0."
+  }
+]

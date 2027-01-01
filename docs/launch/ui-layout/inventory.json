@@ -1,0 +1,1240 @@
+{
+  "generated_at": "2026-10-26T10:19:04.230Z",
+  "captures": [
+    {
+      "route": "/",
+      "viewport": "desktop",
+      "title": "PocketFi — Personal Finance Management & Planning",
+      "headings": [
+        "Your money, clearly understood.",
+        "See your complete financial picture in one place.",
+        "Track · Budget · Plan · Understand · Learn",
+        "Track",
+        "Budget",
+        "Plan",
+        "Understand",
+        "Learn",
+        "Ask Arthur",
+        "How PocketFi works",
+        "Create your account",
+        "Add or import your financial information"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nPOCKETFI\nYour money, clearly understood.\nPocketFi brings your spending, savings, assets, liabilities, goals and long-term financial plans into one intelligent personal finance workspace.\nStart Using PocketFi\nExplore Features\nAlready have an account? Sign in\nSee your complete financial picture in one place.\nNet Worth\n₹XX,XX,XXX\nAssets\n₹XX,XX,XXX\nLiabilities\n₹XX,XX,XXX\nMonthly Cash Flow\n+₹XX,XXX\nFinancial Health\nXX / 100\nUnderstand your financial health\nTrack · Budget · Plan · Understand · Learn\nTrack\nKnow where your money goes.\n• Transactions\n• Income\n• Expenses\n• Accounts\n• Categories\n• Statement imports\n• Financial history\nBudget\nGive every rupee a purpose.\n• 50/30/20 budgeting\n• Spending categories\n• Budget limits\n• Spending progress\n• Cash-flow awareness\nPlan\nTurn financial",
+      "screenshot": "desktop-home.png"
+    },
+    {
+      "route": "/pricing",
+      "viewport": "desktop",
+      "title": "PocketFi Pricing — Plans for Personal Finance",
+      "headings": [
+        "Choose the PocketFi plan that fits your financial journey.",
+        "Plans",
+        "Free",
+        "Premium",
+        "Pro",
+        "Feature comparison",
+        "Billing & policies",
+        "Take control of your financial picture."
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nChoose the PocketFi plan that fits your financial journey.\nPrices in INR. Amounts shown here match checkout on the server and Razorpay.\nPlans\nFree\n₹0\nStart managing your finances\nStart free\nPremium\n₹99/mo\nAdvanced planning & intelligence\n₹299/qtr\n₹499/6 mo\n₹899/yr\nGet Premium\nPro\n₹69/mo\nMaximum Arthur AI & scenarios\n₹149/qtr\n₹299/6 mo\n₹499/yr (list ₹1,499/yr, 20% off yearly)\nGet Pro\nFeature comparison\nFeature\tFree\tPremium\tPro\nTransaction ledger & categories\t✓ Included\t✓ Included\t✓ Included\nAccounts & net worth snapshot\t✓ Included\t✓ Included\t✓ Included\n503020 budgeting\t✓ Included\t✓ Included\t✓ Included\nBasic goals tracking\t✓ 2 goals\t✓ Unlimited\t✓ Unlimited\nCSV import\t✓ 2/mo\t✓ Unlimited\t✓ Unlimited\nData export\t✓ 1/mo\t✓ Unlimited\t✓ Unlimited\nFIRE calculator\t✓ Included\t✓ Included\t✓",
+      "screenshot": "desktop-pricing.png"
+    },
+    {
+      "route": "/features",
+      "viewport": "desktop",
+      "title": "PocketFi Features — Track, Budget & Plan Your Money",
+      "headings": [
+        "Everything you need to understand and plan your money.",
+        "Financial Overview",
+        "Money Management",
+        "Budgeting",
+        "Goals & Planning",
+        "Wealth",
+        "Intelligence & Learning",
+        "Ready to get started?",
+        "Take control of your financial picture."
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nEverything you need to understand and plan your money.\nPocketFi combines tracking, budgeting, goals, wealth views, learning, and Arthur AI in one workspace.\nStart Using PocketFi\nFinancial Overview\n✓ Net worth\n✓ Assets\n✓ Liabilities\n✓ Financial health\n✓ Cash flow\n✓ Wealth trends\nMoney Management\n✓ Ledger\n✓ Transactions\n✓ Categories\n✓ Accounts\n✓ Income\n✓ Expenses\n✓ Imports\nBudgeting\n✓ 50/30/20 framework\n✓ Category budgets\n✓ Spending limits\n✓ Budget progress\n✓ Spending analysis\nGoals & Planning\n✓ Financial goals\n✓ Savings targets\n✓ FIRE planning\n✓ Monte Carlo scenarios\n✓ Investment allocation\n✓ Long-term projections\nWealth\n✓ Portfolio tracking\n✓ Asset allocation\n✓ Debt tracking\n✓ Net worth evolution\nIntelligence & Learning\n✓ Arthur AI\n✓ AI financial explanations\n✓ Financial insig",
+      "screenshot": "desktop-features.png"
+    },
+    {
+      "route": "/security",
+      "viewport": "desktop",
+      "title": "PocketFi Security & Privacy",
+      "headings": [
+        "Security and privacy are foundational to PocketFi.",
+        "Our security approach",
+        "Account security",
+        "Data protection",
+        "Financial data integrity",
+        "AI safety",
+        "Payment security",
+        "Privacy controls"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nSecurity and privacy are foundational to PocketFi.\nWe design PocketFi to protect sensitive financial information at every layer.\nOur security approach\nAccount security\nAuthenticated access, session management, per-user authorization, and account isolation ensure your workspace is private to you.\nData protection\nHTTPS/TLS in transit, controlled backend access, database access controls, and server-side secrets — payment keys never ship to the browser.\nFinancial data integrity\nPocketFi uses structured financial records and validation controls designed to preserve consistency across transactions, balances, and calculations.\nAI safety\nArthur provides planning and education assistance while financial state changes remain under application control and explicit user intent.\nPayment se",
+      "screenshot": "desktop-security.png"
+    },
+    {
+      "route": "/about",
+      "viewport": "desktop",
+      "title": "About PocketFi",
+      "headings": [
+        "PocketFi is built to make personal finance easier to understand.",
+        "The problem",
+        "The PocketFi approach",
+        "Product philosophy",
+        "What PocketFi is",
+        "What PocketFi isn't"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nPocketFi is built to make personal finance easier to understand.\nWe help you bring your financial picture together, understand it, plan around it, and build better habits.\nThe problem\nFinancial information is fragmented across bank accounts, cards, investment accounts, loans, spreadsheets, apps, and statements. PocketFi unifies the picture so you can act with clarity.\nThe PocketFi approach\nBring the financial picture together, understand it, plan around it, and build better financial habits — with structured product workflows and Arthur, our AI financial planning and education assistant.\nProduct philosophy\nTrust before intelligence\nClarity before complexity\nUser control\nTransparent calculations\nPrivacy by design\nProgressive disclosure\nActionable financial understanding\nWhat Po",
+      "screenshot": "desktop-about.png"
+    },
+    {
+      "route": "/contact",
+      "viewport": "desktop",
+      "title": "Contact PocketFi",
+      "headings": [
+        "We're here to help.",
+        "Contact channels",
+        "General support",
+        "Billing support",
+        "Send a message"
+      ],
+      "buttons": [
+        "Send Message"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nWe're here to help.\nReach our team for support, billing, privacy, or product feedback.\nContact channels\nGeneral support\nsupport@127.0.0.1\nBilling support\nbilling@127.0.0.1\nSend a message\nName\nEmail\nCategory\nAccount\nBilling\nTechnical issue\nData & Privacy\nFeedback\nOther\nSubject\nMessage\nSend Message\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-contact.png"
+    },
+    {
+      "route": "/faq",
+      "viewport": "desktop",
+      "title": "PocketFi FAQ",
+      "headings": [
+        "Frequently asked questions",
+        "General",
+        "What is PocketFi?",
+        "Who is PocketFi for?",
+        "Does PocketFi work on mobile?",
+        "Accounts & data",
+        "What financial information can I track?",
+        "Can I import statements?",
+        "Can I manually add transactions?",
+        "Can I delete my data?",
+        "Budgeting & planning",
+        "What is the 50/30/20 budget?"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nFrequently asked questions\nOrganized answers about PocketFi, your data, plans, and Arthur AI.\nGeneral\nWhat is PocketFi?\nPocketFi is a personal finance management, planning, and financial education platform for individuals who want a clearer picture of their money.\nWho is PocketFi for?\nAnyone who wants to track spending, organize accounts, set goals, and understand long-term financial scenarios in one workspace.\nDoes PocketFi work on mobile?\nYes. Use PocketFi in your mobile browser or install the PWA from inside the app for a focused experience at /app/.\nAccounts & data\nWhat financial information can I track?\nAccounts, transactions, categories, budgets, goals, portfolio holdings, liabilities, and net worth.\nCan I import statements?\nYes. CSV imports are supported with plan-based",
+      "screenshot": "desktop-faq.png"
+    },
+    {
+      "route": "/terms",
+      "viewport": "desktop",
+      "title": "PocketFi Terms & Conditions",
+      "headings": [
+        "Terms & Conditions",
+        "1. Introduction",
+        "2. Definitions",
+        "3. Eligibility",
+        "4. Account registration",
+        "5. Use of PocketFi",
+        "6. User responsibilities",
+        "7. Financial information",
+        "8. AI features",
+        "9. Financial calculations and projections",
+        "10. Third-party services",
+        "11. Subscriptions and payments"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nTerms & Conditions\nHave legal counsel review final language before production launch.\n1. Introduction\nThese Terms & Conditions govern your use of PocketFi. By creating an account or using the service, you agree to these terms.\nPocketFi provides personal finance management and educational tools — not regulated investment, tax, legal, or financial advisory services.\n2. Definitions\n\"PocketFi\", \"we\", \"us\" refers to the PocketFi platform.\n\"User\", \"you\" refers to the individual using PocketFi.\n\"Subscription\" refers to paid Premium or Pro plans billed through Razorpay.\n3. Eligibility\nYou must be at least 18 years old and capable of entering a binding agreement under applicable law.\n4. Account registration\nYou are responsible for maintaining the confidentiality of your credentials and",
+      "screenshot": "desktop-terms.png"
+    },
+    {
+      "route": "/privacy",
+      "viewport": "desktop",
+      "title": "PocketFi Privacy Policy",
+      "headings": [
+        "Privacy Policy",
+        "1. Overview",
+        "2. Information we collect",
+        "3. Account information",
+        "4. Financial information",
+        "5. Device and technical information",
+        "6. Usage information",
+        "7. How we use information",
+        "8. AI / Arthur data processing",
+        "9. Payment information",
+        "10. Third-party processors",
+        "11. Data security"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nPrivacy Policy\nHow PocketFi collects, uses, and protects your information.\n1. Overview\nThis Privacy Policy explains how PocketFi collects, uses, and protects information when you use 127.0.0.1 and the PocketFi application.\n2. Information we collect\nWe collect information you provide, information generated by your use of PocketFi, and limited technical/device data needed to operate the service.\n3. Account information\nName, email, authentication identifiers, profile preferences, and subscription status.\n4. Financial information\nAccounts, transactions, categories, budgets, goals, portfolio entries, and other data you enter or import.\n5. Device and technical information\nBrowser type, IP address, session metadata, and diagnostic logs used for security and reliability.\n6. Usage info",
+      "screenshot": "desktop-privacy.png"
+    },
+    {
+      "route": "/refund-policy",
+      "viewport": "desktop",
+      "title": "PocketFi Refund Policy",
+      "headings": [
+        "Refund Policy",
+        "1. Overview",
+        "2. Subscription payments",
+        "3. Eligibility for refunds",
+        "4. Duplicate payments",
+        "5. Failed or cancelled transactions",
+        "6. Refund request process",
+        "7. Refund processing timeline",
+        "8. Exceptions",
+        "9. Contact"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nRefund Policy\nSubscription refund eligibility and process.\n1. Overview\nThis Refund Policy explains when PocketFi subscription payments may be refunded.\n2. Subscription payments\nPremium and Pro subscriptions are billed in INR through Razorpay according to the plan selected at checkout.\n3. Eligibility for refunds\nRefunds may be considered for billing errors, duplicate charges, or failed activations reported within 7 days of payment.\n4. Duplicate payments\nIf you were charged twice for the same billing period, contact us with your Razorpay payment ID.\n5. Failed or cancelled transactions\nIf payment succeeded but your plan did not activate, contact support with your transaction reference.\n6. Refund request process\nEmail support@127.0.0.1 with your registered email, payment ID, and d",
+      "screenshot": "desktop-refund-policy.png"
+    },
+    {
+      "route": "/cancellation-policy",
+      "viewport": "desktop",
+      "title": "PocketFi Cancellation Policy",
+      "headings": [
+        "Cancellation Policy",
+        "1. How to cancel",
+        "2. When cancellation takes effect",
+        "3. Access after cancellation",
+        "4. Automatic renewal",
+        "5. Refund treatment",
+        "6. Failed renewals",
+        "7. Reactivation",
+        "8. Contact",
+        "Manage your subscription"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nCancellation Policy\nHow to cancel your PocketFi subscription and what happens next.\n1. How to cancel\nSign in to PocketFi → Settings → PocketFi Pro → Subscription. Choose cancel at period end or immediate cancellation where supported.\n2. When cancellation takes effect\nCancel at period end stops the next renewal. Your plan remains active until the current paid period expires.\n3. Access after cancellation\nAfter the paid period ends, Premium/Pro entitlements revert to Free tier limits. Your data remains unless you delete your account.\n4. Automatic renewal\nSubscriptions renew automatically at the selected billing frequency unless cancelled before renewal.\n5. Refund treatment\nCancellation does not automatically trigger a refund. See the Refund Policy.\n6. Failed renewals\nIf renewal p",
+      "screenshot": "desktop-cancellation-policy.png"
+    },
+    {
+      "route": "/tools",
+      "viewport": "desktop",
+      "title": "Free Financial Calculators — PocketFi Tools",
+      "headings": [
+        "Free financial tools",
+        "FIRE Calculator",
+        "Retirement Calculator",
+        "SIP Calculator",
+        "Step-up SIP",
+        "Goal Calculator",
+        "EMI Calculator",
+        "Emergency Fund",
+        "Net Worth",
+        "Asset Allocation",
+        "Financial Health Check"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nFree financial tools\nSame calculation engines as PocketFi — built for SEO, sharing, and signup conversion.\nFIRE Calculator\nRetirement corpus and timeline using PocketFi’s FIRE engine.\nRetirement Calculator\nSame FIRE engine with retirement-focused defaults.\nSIP Calculator\nProject wealth from monthly SIPs with compounding.\nStep-up SIP\nModel annual SIP increases.\nGoal Calculator\nMonthly SIP for inflation-adjusted goals.\nEMI Calculator\nLoan EMI and total interest.\nEmergency Fund\nTarget liquid safety net size.\nNet Worth\nAssets minus liabilities.\nAsset Allocation\nAge and risk-based allocation guide.\nFinancial Health Check\nQuick score on savings, emergency fund, and debt.\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContac",
+      "screenshot": "desktop-tools.png"
+    },
+    {
+      "route": "/tools/fire-calculator",
+      "viewport": "desktop",
+      "title": "FIRE Calculator India — PocketFi",
+      "headings": [
+        "FIRE Calculator (India)"
+      ],
+      "buttons": [
+        "Calculate FIRE number"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nFIRE Calculator (India)\nPowered by the same engine as PocketFi Goals & FIRE planning.\ncurrent age\ntarget retirement age\ncurrent annual expense\ncurrent portfolio value\nmonthly investment\nexpected return rate\ninflation rate\nswr rate\nCalculate FIRE number\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-fire-calculator.png"
+    },
+    {
+      "route": "/tools/sip-calculator",
+      "viewport": "desktop",
+      "title": "SIP Calculator — PocketFi",
+      "headings": [
+        "SIP Calculator"
+      ],
+      "buttons": [
+        "Calculate"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nSIP Calculator\nCalculate\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-sip-calculator.png"
+    },
+    {
+      "route": "/tools/step-up-sip-calculator",
+      "viewport": "desktop",
+      "title": "Page Not Found — PocketFi",
+      "headings": [
+        "Step-up SIP Calculator"
+      ],
+      "buttons": [
+        "Calculate"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nStep-up SIP Calculator\nCalculate\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-step-up-sip-calculator.png"
+    },
+    {
+      "route": "/tools/financial-health-check",
+      "viewport": "desktop",
+      "title": "Financial Health Check — PocketFi",
+      "headings": [
+        "Financial Health Check"
+      ],
+      "buttons": [
+        "Check score"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nFinancial Health Check\nCheck score\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-financial-health-check.png"
+    },
+    {
+      "route": "/tools/goal-calculator",
+      "viewport": "desktop",
+      "title": "Page Not Found — PocketFi",
+      "headings": [
+        "Goal Calculator"
+      ],
+      "buttons": [
+        "Calculate"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nGoal Calculator\nTarget today (₹)\nSaved today (₹)\nTarget year\nInflation %\nExpected return %\nCalculate\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-goal-calculator.png"
+    },
+    {
+      "route": "/tools/emi-calculator",
+      "viewport": "desktop",
+      "title": "Page Not Found — PocketFi",
+      "headings": [
+        "EMI Calculator"
+      ],
+      "buttons": [
+        "Calculate"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nEMI Calculator\nLoan amount (₹)\nInterest rate (% p.a.)\nTenure (months)\nCalculate\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-emi-calculator.png"
+    },
+    {
+      "route": "/tools/net-worth-calculator",
+      "viewport": "desktop",
+      "title": "Page Not Found — PocketFi",
+      "headings": [
+        "Net Worth Calculator"
+      ],
+      "buttons": [
+        "Calculate"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nNet Worth Calculator\nTotal assets (₹)\nTotal liabilities (₹)\nCalculate\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-net-worth-calculator.png"
+    },
+    {
+      "route": "/tools/emergency-fund-calculator",
+      "viewport": "desktop",
+      "title": "Page Not Found — PocketFi",
+      "headings": [
+        "Emergency Fund Calculator"
+      ],
+      "buttons": [
+        "Calculate"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nEmergency Fund Calculator\nMonthly expenses (₹)\nTarget months\nCurrent liquid savings (₹)\nCalculate\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-emergency-fund-calculator.png"
+    },
+    {
+      "route": "/tools/asset-allocation-calculator",
+      "viewport": "desktop",
+      "title": "Page Not Found — PocketFi",
+      "headings": [
+        "Asset Allocation Calculator"
+      ],
+      "buttons": [
+        "Calculate"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nAsset Allocation Calculator\nAge\nCalculate\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-asset-allocation-calculator.png"
+    },
+    {
+      "route": "/tools/retirement-calculator",
+      "viewport": "desktop",
+      "title": "Page Not Found — PocketFi",
+      "headings": [
+        "FIRE Calculator (India)"
+      ],
+      "buttons": [
+        "Calculate FIRE number"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nFIRE Calculator (India)\nPowered by the same engine as PocketFi Goals & FIRE planning.\ncurrent age\ntarget retirement age\ncurrent annual expense\ncurrent portfolio value\nmonthly investment\nexpected return rate\ninflation rate\nswr rate\nCalculate FIRE number\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart Using PocketFi\n© 2026 PocketFi",
+      "screenshot": "desktop-tools-retirement-calculator.png"
+    },
+    {
+      "route": "/learn",
+      "viewport": "desktop",
+      "title": "PocketFi Learn — Personal Finance Guides",
+      "headings": [
+        "PocketFi Learn",
+        "Emergency Fund Essentials",
+        "50/30/20 Rule Practical Guide",
+        "Inflation & Compounding Power",
+        "How much do you need to retire in India?"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nProduct\nTools\nLearn\nPricing\nSecurity\nAbout\nFAQ\nContact\nSign In\nStart Using PocketFi\nPocketFi Learn\nGuides linked to free calculators and in-app goal setup.\nBASICS\nEmergency Fund Essentials\nWhy every financial plan starts with 3–6 months of living expenses in liquid accounts.\nBUDGETING\n50/30/20 Rule Practical Guide\nStructure your monthly take-home salary into Needs, Wants, and Wealth Investments.\nINVESTING\nInflation & Compounding Power\nHow inflation erodes idle cash and how long-term compounding beats the cost of living.\nFIRE\nHow much do you need to retire in India?\nTranslate lifestyle expenses into a FIRE corpus using inflation and safe withdrawal assumptions.\nPOCKETFI\nYour money, clearly understood.\nPRODUCT\nFeatures\nPricing\nFAQ\nTRUST\nSecurity\nPrivacy\nCOMPANY\nAbout\nContact\nLEGAL\nTerms & Conditions\nPrivacy Policy\nRefund Policy\nCancellation Policy\nSign In\nStart",
+      "screenshot": "desktop-learn.png"
+    },
+    {
+      "route": "/app/login",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Sign in to PocketFi"
+      ],
+      "buttons": [
+        "Continue with Google",
+        "Continue with Apple",
+        "Forgot password?",
+        "Sign In",
+        "Don't have an account? Sign Up"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nfinancial operating system\nSign in to PocketFi\nAuthenticate with your email and password\nContinue with Google\nContinue with Apple\nOR LOGIN WITH CREDENTIALS\nUsername or Email Address *\nPassword *\nForgot password?\nSign In\nDon't have an account? Sign Up\nEnd-to-End Encrypted Session · Support: support@pocketfi.in",
+      "screenshot": "desktop-app-login.png"
+    },
+    {
+      "route": "/app/signup",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Create Your Account"
+      ],
+      "buttons": [
+        "Continue with Google",
+        "Continue with Apple",
+        "Send OTP Verification Email",
+        "Already have an account? Sign In"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nfinancial operating system\nCreate Your Account\nEnter username, email, and password to receive OTP code\nContinue with Google\nContinue with Apple\nOR LOGIN WITH CREDENTIALS\nUsername *\nEmail Address *\nNew Password *\nRe-enter Password *\nI agree to PocketFi storing my profile and the ledger I enter, and to the retention periods shown in Settings after signup.\nI agree that payments go through Razorpay, email through the mail provider, and Arthur receives my ledger only while that control stays on in Settings.\nSend OTP Verification Email\nAlready have an account? Sign In\nEnd-to-End Encrypted Session · Support: support@pocketfi.in",
+      "screenshot": "desktop-app-signup.png"
+    },
+    {
+      "route": "/",
+      "viewport": "mobile",
+      "title": "PocketFi — Personal Finance Management & Planning",
+      "headings": [
+        "Your money, clearly understood.",
+        "See your complete financial picture in one place.",
+        "Track · Budget · Plan · Understand · Learn",
+        "Track",
+        "Budget",
+        "Plan",
+        "Understand",
+        "Learn",
+        "Ask Arthur",
+        "How PocketFi works",
+        "Create your account",
+        "Add or import your financial information"
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nPOCKETFI\nYour money, clearly understood.\nPocketFi brings your spending, savings, assets, liabilities, goals and long-term financial plans into one intelligent personal finance workspace.\nStart Using PocketFi\nExplore Features\nAlready have an account? Sign in\nSee your complete financial picture in one place.\nNet Worth\n₹XX,XX,XXX\nAssets\n₹XX,XX,XXX\nLiabilities\n₹XX,XX,XXX\nMonthly Cash Flow\n+₹XX,XXX\nFinancial Health\nXX / 100\nUnderstand your financial health\nTrack · Budget · Plan · Understand · Learn\nTrack\nKnow where your money goes.\n• Transactions\n• Income\n• Expenses\n• Accounts\n• Categories\n• Statement imports\n• Financial history\nBudget\nGive every rupee a purpose.\n• 50/30/20 budgeting\n• Spending categories\n• Budget limits\n• Spending progress\n• Cash-flow awareness\nPlan\nTurn financial goals into a plan.\n• Financial goals\n• Savings targets\n• Debt planning\n• FIRE scena",
+      "screenshot": "mobile-home.png"
+    },
+    {
+      "route": "/pricing",
+      "viewport": "mobile",
+      "title": "PocketFi Pricing — Plans for Personal Finance",
+      "headings": [
+        "Choose the PocketFi plan that fits your financial journey.",
+        "Plans",
+        "Free",
+        "Premium",
+        "Pro",
+        "Feature comparison",
+        "Billing & policies",
+        "Take control of your financial picture."
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nChoose the PocketFi plan that fits your financial journey.\nPrices in INR. Amounts shown here match checkout on the server and Razorpay.\nPlans\nFree\n₹0\nStart managing your finances\nStart free\nPremium\n₹99/mo\nAdvanced planning & intelligence\n₹299/qtr\n₹499/6 mo\n₹899/yr\nGet Premium\nPro\n₹69/mo\nMaximum Arthur AI & scenarios\n₹149/qtr\n₹299/6 mo\n₹499/yr (list ₹1,499/yr, 20% off yearly)\nGet Pro\nFeature comparison\nFeature\tFree\tPremium\tPro\nTransaction ledger & categories\t✓ Included\t✓ Included\t✓ Included\nAccounts & net worth snapshot\t✓ Included\t✓ Included\t✓ Included\n503020 budgeting\t✓ Included\t✓ Included\t✓ Included\nBasic goals tracking\t✓ 2 goals\t✓ Unlimited\t✓ Unlimited\nCSV import\t✓ 2/mo\t✓ Unlimited\t✓ Unlimited\nData export\t✓ 1/mo\t✓ Unlimited\t✓ Unlimited\nFIRE calculator\t✓ Included\t✓ Included\t✓ Included\nMonte Carlo FIRE\t— Not included\t✓ Included\t✓ Included\nInvestment allocatio",
+      "screenshot": "mobile-pricing.png"
+    },
+    {
+      "route": "/features",
+      "viewport": "mobile",
+      "title": "PocketFi Features — Track, Budget & Plan Your Money",
+      "headings": [
+        "Everything you need to understand and plan your money.",
+        "Financial Overview",
+        "Money Management",
+        "Budgeting",
+        "Goals & Planning",
+        "Wealth",
+        "Intelligence & Learning",
+        "Ready to get started?",
+        "Take control of your financial picture."
+      ],
+      "buttons": [],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nEverything you need to understand and plan your money.\nPocketFi combines tracking, budgeting, goals, wealth views, learning, and Arthur AI in one workspace.\nStart Using PocketFi\nFinancial Overview\n✓ Net worth\n✓ Assets\n✓ Liabilities\n✓ Financial health\n✓ Cash flow\n✓ Wealth trends\nMoney Management\n✓ Ledger\n✓ Transactions\n✓ Categories\n✓ Accounts\n✓ Income\n✓ Expenses\n✓ Imports\nBudgeting\n✓ 50/30/20 framework\n✓ Category budgets\n✓ Spending limits\n✓ Budget progress\n✓ Spending analysis\nGoals & Planning\n✓ Financial goals\n✓ Savings targets\n✓ FIRE planning\n✓ Monte Carlo scenarios\n✓ Investment allocation\n✓ Long-term projections\nWealth\n✓ Portfolio tracking\n✓ Asset allocation\n✓ Debt tracking\n✓ Net worth evolution\nIntelligence & Learning\n✓ Arthur AI\n✓ AI financial explanations\n✓ Financial insights\n✓ Learning Center\n✓ Daily Money Quest\n✓ Weekly Money Date\nReady to get started?\n",
+      "screenshot": "mobile-features.png"
+    },
+    {
+      "route": "/app/login",
+      "viewport": "mobile",
+      "title": "PocketFi",
+      "headings": [
+        "Sign in to PocketFi"
+      ],
+      "buttons": [
+        "Continue with Google",
+        "Continue with Apple",
+        "Forgot password?",
+        "Sign In",
+        "Don't have an account? Sign Up"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nfinancial operating system\nSign in to PocketFi\nAuthenticate with your email and password\nContinue with Google\nContinue with Apple\nOR LOGIN WITH CREDENTIALS\nUsername or Email Address *\nPassword *\nForgot password?\nSign In\nDon't have an account? Sign Up\nEnd-to-End Encrypted Session · Support: support@pocketfi.in",
+      "screenshot": "mobile-app-login.png"
+    },
+    {
+      "route": "/app/signup",
+      "viewport": "mobile",
+      "title": "PocketFi",
+      "headings": [
+        "Create Your Account"
+      ],
+      "buttons": [
+        "Continue with Google",
+        "Continue with Apple",
+        "Send OTP Verification Email",
+        "Already have an account? Sign In"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nfinancial operating system\nCreate Your Account\nEnter username, email, and password to receive OTP code\nContinue with Google\nContinue with Apple\nOR LOGIN WITH CREDENTIALS\nUsername *\nEmail Address *\nNew Password *\nRe-enter Password *\nI agree to PocketFi storing my profile and the ledger I enter, and to the retention periods shown in Settings after signup.\nI agree that payments go through Razorpay, email through the mail provider, and Arthur receives my ledger only while that control stays on in Settings.\nSend OTP Verification Email\nAlready have an account? Sign In\nEnd-to-End Encrypted Session · Support: support@pocketfi.in",
+      "screenshot": "mobile-app-signup.png"
+    },
+    {
+      "route": "/app/overview",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Your wealth starts here"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "84/100",
+        "1",
+        "1",
+        "2"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\n84/100\n1\n1\n2\nL\nLayout\nYour wealth starts here\nConnect your first account to see your complete financial picture — net worth, cash flow, and personalized insights.\nAdd manually\nConnect account",
+      "screenshot": "desktop-app-overview.png"
+    },
+    {
+      "route": "/app/ledger",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "1",
+        "1",
+        "2",
+        "LLayout"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\n1\n1\n2\nL\nLayout\nTHIS MONTH · TOTAL INCOME\n+₹0\n0 transactions in range\nTHIS MONTH · TOTAL EXPENSE\n-₹0\nTotal outflow in range\nTHIS MONTH · NET FLOW\n+₹0\nBalanced in range\nThis month\nCategories\nCategories\nBills & Subscriptions\nEarned Income\nEducation & Learning\nEntertainment & Social\nFood & Dining\nGroceries & Essentials\nHealth & Medical\nHousing & Utilities\nInvestment Income\nInvestments & Savings\nMiscellaneous\nOther Income\nShopping & Personal\nTravel & Transport\nAll\nIncome\nExpense\nTransfer\nInsights\nPer Page:\n5\n10\n25\nPage 1 of 1\nPERIOD\nAccounts\nCategory\n\tSUBCATEGORY\tNOTE\nIncome/Expense\n\tAMOUNT (INR)\nNo transactions found for",
+      "screenshot": "desktop-app-ledger.png"
+    },
+    {
+      "route": "/app/assets",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "1",
+        "1",
+        "2",
+        "LLayout"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\n1\n1\n2\nL\nLayout\nTOTAL ASSETS (HOLDINGS + ACCOUNTS)\n₹0\nHoldings ₹0 · Accounts ₹0\nTOTAL LIABILITIES & DEBT\n₹0\nLoans ₹0 · Cards ₹0\nCONSOLIDATED NET WORTH\n₹0\nAssets & Holdings (0)\nLiabilities & Debt (0)\nAccounts & Cash (0)\nAllocation\nList\nGroup\nNo assets recorded. Click \"+ Add Asset / Liability\" to open the 2-Step Wizard.",
+      "screenshot": "desktop-app-assets.png"
+    },
+    {
+      "route": "/app/budget",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "1",
+        "1",
+        "2",
+        "LLayout"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\n1\n1\n2\nL\nLayout\nOctober 2026\n5 days left in this month\nSpent ₹0\nAllocated ₹5,75,000\n₹5,75,000 left. The mark shows spend pace for the days already passed.\nBudget Allocations\nAuto-Allocate is a Pro feature\nAutomatically split your monthly take-home across needs, wants, and savings categories.\nUpgrade to Pro\nEdit allocations\nUnlimited budget limits\nCreate unlimited main categories and subcategory caps with PocketFi Pro.\nUpgrade to Pro\nFree plan: 14/7 main categories · up to 3 sub-caps per category\nFood & Dining\nCap: ₹52,500/mo · 4 subcategories\n₹0 / ₹52,500(0% spent)\nSUBCATEGORY\nSplit allocation\n└\nRestaurant Dining\n₹0\nS",
+      "screenshot": "desktop-app-budget.png"
+    },
+    {
+      "route": "/app/goals",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "FIRE target",
+        "Your Financial Goals"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "1",
+        "1",
+        "2",
+        "LLayout"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\n1\n1\n2\nL\nLayout\nFIRE target\nRetire at 60 · 0% ready\nYOUR AGE\nMONTHLY INFLOW (SETTINGS)\nMONTHLY EXPENSE\nRETIRE AT AGE\nNeed/want expense: ₹2,80,000/mo · 20% invest surplus: ₹70,000/mo · 30 years to retirement\nSTANDARD FIRE TARGET CORPUS (25X)\n₹0\nBased on ₹2,80,000/mo expenses today → ₹16,08,178/mo at age 60\nCURRENT PORTFOLIO ASSETS\n₹0\n0% of Target FIRE Corpus achieved\nTIMELINE TO FIRE\n30 Years\nInvesting ₹70,000/mo surplus @ 12% return\nFIRE Progress (Current Assets vs. Target Corpus):\n0% Achieved\nYour Financial Goals\nTrack progress and inflated targets.\nAdd Goal\nNo goals created yet. Click \"+ Add Goal\" above to create yo",
+      "screenshot": "desktop-app-goals.png"
+    },
+    {
+      "route": "/app/fire",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Something went wrong"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Try again"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nSomething went wrong\nRate limit exceeded for authenticated tier. Please wait before making more requests.\nTry again",
+      "screenshot": "desktop-app-fire.png"
+    },
+    {
+      "route": "/app/import",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Import financial data",
+        "Transactions",
+        "Investments",
+        "Upload statement or export"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Banking & spendingTransactionsBank statements, credit cards, wallets, and finance-app exports.HDFC · ICICI · SBI · Axis · KotakImport transactions",
+        "Portfolio & holdingsInvestmentsBroker holdings, mutual-fund exports, and portfolio spreadsheets.Zerodha · Groww · CAMS · KFintechImport investments",
+        "Choose file"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nImport financial data\nBring your financial data into PocketFi from banks, brokers and other finance apps. You'll review everything before anything is added.\nCSV · XLSX\nYour file is analyzed securely. PocketFi will show what it understood before importing anything.\nBANKING & SPENDING\nTransactions\nBank statements, credit cards, wallets, and finance-app exports.\nHDFC · ICICI · SBI · Axis · Kotak\nImport transactions\nPORTFOLIO & HOLDINGS\nInvestments\nBroker holdings, mutual-fund exports, and portfolio spreadsheets.\nZerodha · Groww · CAMS · KFintech\nImport investments\n1\nUpload\n→\n2\nReview\n→\n3\nComplete\nUpload stateme",
+      "screenshot": "desktop-app-import.png"
+    },
+    {
+      "route": "/app/calculators",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Calculators"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "FIRE CalculatorRetirement corpus and timeline.",
+        "SIP CalculatorProject wealth from monthly SIPs.",
+        "Step-up SIPModel annual SIP increases."
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nCalculators\nFree planning tools — same engines as pocketfi.in/tools\nFIRE Calculator\nRetirement corpus and timeline.\nSIP Calculator\nProject wealth from monthly SIPs.\nStep-up SIP\nModel annual SIP increases.\nGoal Calculator\nMonthly SIP for inflation-adjusted goals.\nEMI Calculator\nLoan EMI and total interest.\nEmergency Fund\nTarget liquid safety net size.\nNet Worth\nAssets minus liabilities.\nAsset Allocation\nAge and risk-based allocation guide.\nFinancial Health Check\nQuick score on savings and debt.\nPublic tools hub: /tools",
+      "screenshot": "desktop-app-calculators.png"
+    },
+    {
+      "route": "/app/arthur",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Arthur AI"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Analyze my monthly surplus and investment plan",
+        "How close am I to my Standard FIRE target?",
+        "Review my budget vs actual spending"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nArthur AI\nFinancial assistant — your profile data only\nHi @there, I am Arthur, your Financial Assistant. How can I help you today?\nI don't have your your name, monthly take-home income, date of birth, planned retirement age yet. Share them here or update Settings → Profile so I can tailor answers.\nAnalyze my monthly surplus and investment plan\nHow close am I to my Standard FIRE target?\nReview my budget vs actual spending\nSuggest tax-saving optimizations\nGuardrail: Arthur provides educational guidance from your PocketFi profile only — not legal, tax, or investment advice. Arthur does not execute transactions ",
+      "screenshot": "desktop-app-arthur.png"
+    },
+    {
+      "route": "/app/learning",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Learn",
+        "Financial Learning",
+        "The 50/30/20 Cash Allocation Framework"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Challenges",
+        "Topics",
+        "Posts"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nLearn\nChallenges, topics, and financial education\nChallenges\nTopics\nPosts\nNewsletter\nFinancial Learning\nMicro-lessons and interactive trivia — earn XP as you go\n50/30/20 Cash Framework\nMonte Carlo & FIRE\nIndex Investing\nBUDGETING\nBEGINNER\n+40 XP\nThe 50/30/20 Cash Allocation Framework\n• 50% Needs: Housing, utilities, groceries, insurance, and minimum contractual debt obligations.\n• 30% Wants: Dining, subscriptions, recreation, and discretionary lifestyle choices.\n• 20% Savings & Debt Acceleration: Liquid emergency fund, index investments, and FIRE corpus.\nKey Takeaway: Never classify discretionary luxury spen",
+      "screenshot": "desktop-app-learning.png"
+    },
+    {
+      "route": "/app/feedback",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Feedback",
+        "Your tickets"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Submit"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nFeedback\nShare feedback or open a support ticket — we reply from support@pocketfi.in\nSubject / topic *\nCategory *\nGeneral Inquiry\nBug Report\nFeature Request\nBudgeting & FIRE Support\nMessage *\nSubmit\nYOUR TICKETS\nNo support tickets yet.",
+      "screenshot": "desktop-app-feedback.png"
+    },
+    {
+      "route": "/app/settings",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "ProfilePersonal Profile & Monthly Take-Home Salary Inflow",
+        "Account Security & Danger Zone"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Profile & Inflow",
+        "Privacy & Consent",
+        "PocketFi Pro"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nPersonal Profile & Monthly Take-Home Salary Inflow\nUpdates to monthly take-home salary auto-recalculate budget caps and investment surplus\nFull Name\nEmail Address (Readonly)\nDate of Birth\nOccupation / Profession\nOrganisation / Company\nMonthly Take-Home Salary (₹ Inflow) *\nExport JSON\nSave Profile\nACCOUNT SECURITY & DANGER ZONE\nSuspend Account\nTemporarily suspends your active account sessions and locks financial sync.\nSuspend Account\nDelete Account & Reset Data\nPermanently erases your user profile, lin",
+      "screenshot": "desktop-app-settings.png"
+    },
+    {
+      "route": "/app/settings#Profile & Inflow",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "ProfilePersonal Profile & Monthly Take-Home Salary Inflow",
+        "Account Security & Danger Zone"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nPersonal Profile & Monthly Take-Home Salary Inflow\nUpdates to monthly take-home salary auto-recalculate budget caps and investment surplus\nFull Name\nEmail Address (Readonly)\nDate of Birth\nOccupation / Profession\nOrganisation / Company\nMonthly Take-Home Salary (₹ Inflow) *\nExport JSON\nSave Profile\nACCOUNT SECURITY & DANGER ZONE\nSuspend Account\nTemporarily suspends your active account sessions and locks financial sync.\nSuspend Account\nDelete Account & Reset Data\nPermanently erases your user profile, lin",
+      "screenshot": "desktop-settings-Profile & Inflow.png"
+    },
+    {
+      "route": "/app/settings#Privacy & Consent",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "PrivacyPrivacy & Consent (DPDP)"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nPrivacy & Consent (DPDP)\nControl how PocketFi uses your data. Each toggle explains why we ask.\nPrivacy settings could not be loaded.",
+      "screenshot": "desktop-settings-Privacy & Consent.png"
+    },
+    {
+      "route": "/app/settings#PocketFi Pro",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "ProPocketFi Pro"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nPocketFi Pro\nPro plan status, usage limits, and subscription management\nFREE\nOverview\nPlans & Promo\nPlan: Free\nArthur 0/5 this month\nView Plans & Promo\nQuick Upgrade",
+      "screenshot": "desktop-settings-PocketFi Pro.png"
+    },
+    {
+      "route": "/app/settings#Theme & Appearance",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "ThemeTheme & Interface Density",
+        "CurrencyCurrency & FX",
+        "Text sizeText size",
+        "NotificationsNotifications"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nTheme & Interface Density\nAppearance\nLight\nDark\nSystem\nResolved theme: Dark\nLayout Density\nCozy Fit\nMore spacing and breathing room\nCompact Fit\nTighter layout for more data on screen\nCurrency & FX\nUsed for the All Profiles view, and for any profile that has not set its own currency.\nRoll-up currency\n₹ INR (Indian Rupee)\n$ USD (US Dollar)\n€ EUR (Euro)\n£ GBP (British Pound)\nد.إ AED (UAE Dirham)\nS$ SGD (Singapore Dollar)\nUpgrade to Pro to change currency\nSave Currency\nForce Refresh Rates\nText size\nMake t",
+      "screenshot": "desktop-settings-Theme & Appearance.png"
+    },
+    {
+      "route": "/app/settings#Recurring Entries",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "RecurringRecurring Bills & Automated Inflows"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nRecurring Bills & Automated Inflows\nDue-date reminders appear in notifications 5 days before each due date.\nTitle\nAmount (₹)\nType\nExpense (Debit)\nIncome (Credit)\nDebit Account\nSelect account...\nNext Due Date\nAdd Entry\nNo recurring entries yet.",
+      "screenshot": "desktop-settings-Recurring Entries.png"
+    },
+    {
+      "route": "/app/settings#Categories",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "CategoriesCategories"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nCategories\nPocketFi system categories for income and expenses. Add main or subcategories — saved to your account and used in ledger, budget, and imports.\nAdd category\nType\nExpense\nIncome\nMain category *\nMatch an existing main name to add a subcategory under it.\nSubcategory (optional)\nAdd\nEXPENSE CATEGORIES\nFood & Dining\nRestaurant Dining\nFood Delivery\nCafes & Snacks\nOffice / Work Meals\nGroceries & Essentials\nSupermarket Groceries\nMilk & Dairy\nFruits & Vegetables\nHousehold Staples\nHousing & Utilities\nR",
+      "screenshot": "desktop-settings-Categories.png"
+    },
+    {
+      "route": "/app/settings#Exempt Rules",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "RulesBudget Exemption Rules"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nProfile & Inflow\nPrivacy & Consent\nPocketFi Pro\nTheme & Appearance\nRecurring Entries\nCategories\nExempt Rules\nBudget Exemption Rules\nExempt specific expense categories or debit accounts from budget calculations.\nRule Type\nExempt Expense from Budget Cap\nExempt Income from Inflow Rule\nCategory or Account\nSelect target...\nRestaurant Dining\nFood Delivery\nCafes & Snacks\nOffice / Work Meals\nSupermarket Groceries\nMilk & Dairy\nFruits & Vegetables\nHousehold Staples\nRent / Mortgage\nSociety Maintenance\nHome Repairs\nElectricity\nWater & Gas\nInternet & Broadband\nMobile & DTH\nMaid & Domestic Help\nPest Control & Cleaning\nDoc",
+      "screenshot": "desktop-settings-Exempt Rules.png"
+    },
+    {
+      "route": "/app/billing/success",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Payment not completed"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Return to Dashboard",
+        "Retry payment"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nPayment not completed\nPayment reference missing. If you were charged, contact support with your Razorpay payment ID.\nReturn to Dashboard\nRetry payment",
+      "screenshot": "desktop-app-billing-success.png"
+    },
+    {
+      "route": "/app/billing/failure",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Payment not completed"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Return to Dashboard",
+        "Retry payment"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nPayment not completed\nPayment was not completed. You can try again from Settings.\nReturn to Dashboard\nRetry payment",
+      "screenshot": "desktop-app-billing-failure.png"
+    },
+    {
+      "route": "/app/billing/pending",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Payment processing…"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Return to Dashboard",
+        "Refresh status",
+        "Settings"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nPayment processing…\nPayment reference missing. If you were charged, contact support with your Razorpay payment ID.\nReturn to Dashboard\nRefresh status\nSettings",
+      "screenshot": "desktop-app-billing-pending.png"
+    },
+    {
+      "route": "/app/admin",
+      "viewport": "desktop",
+      "title": "PocketFi",
+      "headings": [
+        "Billing & company P&L",
+        "Global Custom Pricing"
+      ],
+      "buttons": [
+        "Overview",
+        "Accounts",
+        "Transactions",
+        "Budget",
+        "Portfolio",
+        "Goals",
+        "Arthur",
+        "Learning",
+        "Feedback",
+        "Settings",
+        "Upgrade to ProUnlock score, goals & Arthur40% of plan capacity",
+        "Search anything…⌘K",
+        "LLayout",
+        "Billing & P&L",
+        "Payments",
+        "Users & plans"
+      ],
+      "excerpt": "PocketFi\nPLAN · TRACK · GROW\nYour financial life in one place\nOVERVIEW\nOverview\nMY MONEY\nAccounts\nTransactions\nBudget\nPRO\nPortfolio\nGoals\nINTELLIGENCE\nArthur\nLEARN\nLearning\nFeedback\nSettings\nUpgrade to Pro\nUnlock score, goals & Arthur\n40% of plan capacity\nSearch anything…\n⌘K\nL\nLayout\nBilling & P&L\nPayments\nUsers & plans\nSupport\nBilling & company P&L\nRevenue, AI costs, and global pricing\nRefresh\nArthur Ops Insights\nTOTAL REVENUE\n₹0\nThis month: ₹0\nMRR / ARR\n₹0\nARR: ₹0\nAI TOKEN COST\n₹0\n0 Arthur msgs · 0 tokens\nGROSS PROFIT\n₹0\nMargin 0%\nPREMIUM USERS\n0\nCAPTURED PAYMENTS\n0\nGATEWAY FEES (EST.)\n₹0\nGlobal Custom Pricing\nPer-user overrides are managed in the Users tab.\nWEALTH MONTHLY\nwas ₹99\nWEALTH ANNUAL\nwas ₹899\nFOUNDER ANNUAL\nwas ₹1,499\nFOUNDER LIFETIME\nwas ₹6,999\nSave Global Pricing",
+      "screenshot": "desktop-app-admin.png"
+    },
+    {
+      "route": "/app/overview",
+      "viewport": "mobile",
+      "title": "PocketFi",
+      "headings": [
+        "Something went wrong"
+      ],
+      "buttons": [
+        "LLayout",
+        "Try again",
+        "Home",
+        "Transactions",
+        "Portfolio",
+        "More"
+      ],
+      "excerpt": "L\nSomething went wrong\nRate limit exceeded for authenticated tier. Please wait before making more requests.\nTry again\nHome\nTransactions\nAdd\nPortfolio\nMore",
+      "screenshot": "mobile-app-overview.png"
+    },
+    {
+      "route": "/app/ledger",
+      "viewport": "mobile",
+      "title": "PocketFi",
+      "headings": [],
+      "buttons": [
+        "LLayout",
+        "This month",
+        "All",
+        "Income",
+        "Expense",
+        "Transfer",
+        "Insights",
+        "Home",
+        "Transactions",
+        "Portfolio",
+        "More"
+      ],
+      "excerpt": "L\nINCOME\n+0\nEXPENSE\n-0\nNET FLOW\n+0\nThis month\nCategories\nCategories\nBills & Subscriptions\nEarned Income\nEducation & Learning\nEntertainment & Social\nFood & Dining\nGroceries & Essentials\nHealth & Medical\nHousing & Utilities\nInvestment Income\nInvestments & Savings\nMiscellaneous\nOther Income\nShopping & Personal\nTravel & Transport\nAll\nIncome\nExpense\nTransfer\nInsights\nTRANSACTIONS\nNo transactions yet\nTap Add below to add, import CSV, or parse SMS for This month\nHome\nTransactions\nAdd\nPortfolio\nMore",
+      "screenshot": "mobile-app-ledger.png"
+    },
+    {
+      "route": "/app/budget",
+      "viewport": "mobile",
+      "title": "PocketFi",
+      "headings": [],
+      "buttons": [
+        "LLayout",
+        "‹",
+        "›",
+        "Upgrade to Pro",
+        "Add cap",
+        "Food & Dining₹0 / ₹52,5000%",
+        "Edit cap",
+        "Set sub-cap",
+        "Set sub-cap",
+        "Set sub-cap",
+        "Set sub-cap",
+        "Groceries & Essentials₹0 / ₹43,7500%",
+        "Edit cap",
+        "Household & Utilities₹0 / ₹78,7500%",
+        "Edit cap",
+        "Set sub-cap"
+      ],
+      "excerpt": "L\n‹\nOct 2026\n›\nSpent ₹0 · Allocated ₹5,75,000\nAuto-Allocate is a Pro feature\nAutomatically split your monthly take-home across needs, wants, and savings categories.\nUpgrade to Pro\nAdd cap\nFree plan: 14/7 main categories · up to 3 sub-caps per category\nBUDGET ALLOCATIONS\nFood & Dining\n₹0 / ₹52,500\n0%\nEdit cap\nSplit allocation\nRestaurant Dining\n₹0\nSet sub-cap\nFood Delivery\n₹0\nSet sub-cap\nCafes & Snacks\n₹0\nSet sub-cap\nOffice / Work Meals\n₹0\nSet sub-cap\nGroceries & Essentials\n₹0 / ₹43,750\n0%\nEdit cap\nHousehold & Utilities\n₹0 / ₹78,750\n0%\nEdit cap\nSplit allocation\nRent / Mortgage\n₹0\nSet sub-cap\nSociety Maintenance\n₹0\nSet sub-cap\nHome Repairs\n₹0\nSet sub-cap\nElectricity\n₹0\nSet sub-cap\nWater & Gas\n₹0\nSet sub-cap\nInternet & Broadband\n₹0\nSet sub-cap\nMobile & DTH\n₹0\nSet sub-cap\nMaid & Domestic Help\n₹0\nSet sub-cap\nPest Control & Cleaning\n₹0\nSet sub-cap\nHousing & Utilities\n₹0 / ₹78,750\n0%\nEdit cap\nTr",
+      "screenshot": "mobile-app-budget.png"
+    },
+    {
+      "route": "/app/goals",
+      "viewport": "mobile",
+      "title": "PocketFi",
+      "headings": [],
+      "buttons": [
+        "LLayout",
+        "Add",
+        "+ Create goal",
+        "Home",
+        "Transactions",
+        "Portfolio",
+        "More"
+      ],
+      "excerpt": "L\nFIRE target\n₹0\nPortfolio ₹0 · 0% of target · 30y timeline\nAGE\nRETIRE AT\nINFLOW/MO\nEXPENSE/MO\nSurplus ₹70.0K/mo\nGOALS\nAdd\nNo goals yet\nTrack what you're building toward\n+ Create goal\nHome\nTransactions\nAdd\nPortfolio\nMore",
+      "screenshot": "mobile-app-goals.png"
+    },
+    {
+      "route": "/app/settings",
+      "viewport": "mobile",
+      "title": "PocketFi",
+      "headings": [
+        "ProfilePersonal Profile & Monthly Take-Home Salary Inflow",
+        "Account Security & Danger Zone"
+      ],
+      "buttons": [
+        "LLayout",
+        "Profile",
+        "Privacy",
+        "Pro",
+        "Theme",
+        "Recurring",
+        "Categories",
+        "Rules",
+        "Export JSON",
+        "Save Profile",
+        "Suspend Account",
+        "Delete Account Permanently",
+        "Home",
+        "Transactions",
+        "Portfolio",
+        "More"
+      ],
+      "excerpt": "L\nProfile\nPrivacy\nPro\nTheme\nRecurring\nCategories\nRules\nProfile\nFull Name\nEmail Address (Readonly)\nDate of Birth\nOccupation / Profession\nOrganisation / Company\nMonthly Take-Home Salary (₹ Inflow) *\nExport JSON\nSave Profile\nACCOUNT SECURITY & DANGER ZONE\nSuspend Account\nTemporarily suspends your active account sessions and locks financial sync.\nSuspend Account\nDelete Account & Reset Data\nPermanently erases your user profile, linked bank connections, encrypted ledgers, and AI chat history under DPDP provisions.\nDelete Account Permanently\nHome\nTransactions\nAdd\nPortfolio\nMore",
+      "screenshot": "mobile-app-settings.png"
+    }
+  ]
+}

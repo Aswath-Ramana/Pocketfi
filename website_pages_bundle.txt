@@ -1,0 +1,2225 @@
+================================================================================
+POCKETFI PUBLIC WEBSITE PAGES — SINGLE FILE BUNDLE
+Root: /Users/aswath/Downloads/pocketfi_g
+Included files:
+  1. index.html
+  2. src/main.tsx
+  3. src/website/publicPricing.ts
+  4. src/website/publicSeo.ts
+  5. src/website/publicContent.ts
+  6. src/services/api/publicApi.ts
+  7. src/components/PublicLayout.tsx
+  8. src/pages/PublicContentPages.tsx
+  9. src/pages/PublicMarketingPages.tsx
+================================================================================
+
+================================================================================
+FILE: index.html
+================================================================================
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PocketFi — Personal Finance, Portfolio & FIRE Planner</title>
+    <meta name="description" content="Personal finance, budgeting, portfolio, and FIRE planning workspace in INR." />
+    <meta property="og:title" content="PocketFi — Personal Finance, Portfolio & FIRE Planner" />
+    <meta property="og:description" content="Personal finance, budgeting, portfolio, and FIRE planning workspace in INR." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#111827" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+================================================================================
+FILE: src/main.tsx
+================================================================================
+import { createRoot } from 'react-dom/client';
+import App from './App.tsx';
+import { ClerkAppProvider } from './components/ClerkWrapper.tsx';
+import './index.css';
+
+// Map pathname /app/sso/callback (used by Clerk OAuth redirect) to the hash route
+// while preserving query parameters (?__clerk_status=..., etc.) for ClerkProvider.
+if (
+  typeof window !== 'undefined' &&
+  (window.location.pathname === '/app/sso/callback' || window.location.pathname === '/sso-callback')
+) {
+  const currentHash = window.location.hash;
+  if (!currentHash.startsWith('#/app/sso/callback')) {
+    const extra = currentHash && currentHash !== '#' ? currentHash.replace(/^#/, '') : '';
+    const targetHash = extra ? `#/app/sso/callback#${extra}` : '#/app/sso/callback';
+    window.history.replaceState(null, '', `/${window.location.search}${targetHash}`);
+  }
+}
+
+createRoot(document.getElementById('root')!).render(
+  <ClerkAppProvider>
+    <App />
+  </ClerkAppProvider>,
+);
+
+================================================================================
+FILE: src/website/publicPricing.ts
+================================================================================
+/**
+ * Public pricing matrix.
+ * Prices: Free ₹0; Pro ₹49/mo, ₹499/yr (Best value), ₹999 lifetime one-time.
+ * Limits match backend/app/core/entitlements.py PLAN_LIMITS.
+ */
+
+export const PLAN_SUMMARY = {
+  free: {
+    name: 'Free',
+    price: '₹0',
+    monthlyFrom: '₹0',
+    tagline: 'Start managing your finances',
+  },
+  pro: {
+    name: 'Pro',
+    price: '₹49',
+    monthly: '₹49/mo',
+    annual: '₹499/yr',
+    lifetime: '₹999 once',
+    tagline: 'Unlimited planning and 500 Arthur messages a month',
+  },
+} as const;
+
+export type BillingCycle = 'monthly' | 'annual' | 'lifetime';
+
+export const PRO_BILLING_OPTIONS: {
+  id: BillingCycle;
+  label: string;
+  price: string;
+  sublabel: string;
+  badge?: string;
+}[] = [
+  {
+    id: 'monthly',
+    label: 'Monthly',
+    price: '₹49/mo',
+    sublabel: 'Billed monthly, cancel anytime',
+  },
+  {
+    id: 'annual',
+    label: 'Annual',
+    price: '₹499/yr',
+    sublabel: '₹41.58/mo · Save 15%',
+    badge: 'Best value',
+  },
+  {
+    id: 'lifetime',
+    label: 'Lifetime',
+    price: '₹999 once',
+    sublabel: 'One-time payment, no renewal',
+  },
+];
+
+type PlanKey = 'free' | 'pro';
+
+export type PlanFeatureRow = {
+  label: string;
+  free: boolean | string;
+  pro: boolean | string;
+};
+
+export const PLAN_FEATURE_MATRIX: PlanFeatureRow[] = [
+  { label: 'Transaction ledger & categories', free: true, pro: true },
+  { label: 'Accounts & net worth', free: 'Up to 10 accounts', pro: 'Unlimited' },
+  { label: '50/30/20 budgeting', free: '7 categories, 3 sub-categories each', pro: 'Unlimited' },
+  { label: 'Financial goals', free: '2 goals (earn up to 2 more)', pro: 'Unlimited' },
+  { label: 'Statement uploads (CSV/XLSX)', free: '5/mo', pro: 'Unlimited' },
+  { label: 'Data exports', free: '1/mo', pro: 'Unlimited' },
+  { label: 'FIRE calculator', free: true, pro: true },
+  { label: 'Monte Carlo FIRE', free: false, pro: true },
+  { label: 'Investment allocation planner', free: false, pro: true },
+  { label: 'Advanced health score', free: false, pro: true },
+  { label: 'Monthly financial review', free: false, pro: true },
+  { label: 'Arthur AI messages', free: '10/mo', pro: '500/mo' },
+  { label: 'AI scenario planning', free: false, pro: true },
+  { label: 'Learning center & daily quests', free: true, pro: true },
+];
+
+export function cellLabel(value: boolean | string): string {
+  if (value === true) return 'Included';
+  if (value === false) return '—';
+  return value;
+}
+
+export function planColumnClass(plan: PlanKey): string {
+  if (plan === 'pro') return 'border-emerald-500/40 bg-emerald-50/30 dark:bg-emerald-950/20';
+  return 'border-zinc-200 dark:border-zinc-800';
+}
+
+================================================================================
+FILE: src/website/publicSeo.ts
+================================================================================
+import { PUBLIC_CALC_META } from '../mocks/marketingData';
+import { FAQ_SECTIONS, PUBLIC_SUPPORT_EMAIL } from './publicContent';
+
+const STATIC_SEO: Record<string, { title: string; description: string }> = {
+  '/': {
+    title: 'PocketFi — Personal Finance, Portfolio & FIRE Planner',
+    description:
+      'Track spending, sub-category budgets, goals, net worth, and Monte Carlo FIRE plans in INR with PocketFi.',
+  },
+  '/features': {
+    title: 'PocketFi Features — Track, Budget, Plan, Understand & Learn',
+    description:
+      'Explore PocketFi ledger, 50/30/20 sub-category budgeting, goals, Monte Carlo FIRE planning, and Arthur AI.',
+  },
+  '/pricing': {
+    title: 'PocketFi Pricing — Free, ₹49/mo, ₹499/yr & ₹999 Lifetime',
+    description:
+      'Start free with 10 accounts and 7 budget categories. Upgrade to Pro for ₹49/month, ₹499/year, or ₹999 lifetime.',
+  },
+  '/security': {
+    title: 'PocketFi Security & DPDP Privacy Controls',
+    description:
+      'How PocketFi protects your account with Google sign-in, encrypted transport, Razorpay payment security, and DPDP controls.',
+  },
+  '/about': {
+    title: 'About PocketFi — Calm Personal Finance for India',
+    description:
+      'Why PocketFi exists, our 7-point product philosophy, and how we help Indian households plan with clarity.',
+  },
+  '/contact': {
+    title: 'Contact PocketFi — Support & Privacy Inquiries',
+    description:
+      'Reach PocketFi support at support@pocketfi.in for account, billing, technical, and DPDP privacy questions.',
+  },
+  '/faq': {
+    title: 'PocketFi FAQ — Accounts, Budgeting, Arthur AI & Pro Plans',
+    description:
+      'Answers about PocketFi free limits, ₹49/₹499/₹999 Pro pricing, Arthur AI, Google sign-in, and DPDP data controls.',
+  },
+  '/terms': {
+    title: 'PocketFi Terms of Service',
+    description: 'Terms governing use of the PocketFi personal finance platform.',
+  },
+  '/privacy': {
+    title: 'PocketFi Privacy Notice (DPDP-Aligned)',
+    description:
+      'How PocketFi collects, retains, masks, exports, and deletes personal and financial information under DPDP.',
+  },
+  '/refund-policy': {
+    title: 'PocketFi Refund Policy',
+    description: '7-day prorated annual and 7-day lifetime refund eligibility for PocketFi Pro.',
+  },
+  '/cancellation-policy': {
+    title: 'PocketFi Cancellation Policy',
+    description: 'Cancel PocketFi Pro anytime in Settings; access continues until period end.',
+  },
+  '/tools': {
+    title: 'Free Financial Calculators — PocketFi Tools',
+    description:
+      'FIRE, SIP, Step-Up SIP, Goal, EMI, Emergency Fund, Net Worth, Asset Allocation, Retirement, and Health Check calculators.',
+  },
+  '/learn': {
+    title: 'PocketFi Learning Hub — Personal Finance Guides',
+    description:
+      'Practical guides on budgeting, asset allocation, Indian taxation, and reaching FIRE calmly.',
+  },
+};
+
+function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.querySelector(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertJsonLd(id: string, data: Record<string, unknown> | null): void {
+  const existing = document.getElementById(id);
+  if (!data) {
+    existing?.remove();
+    return;
+  }
+  const script = existing ?? document.createElement('script');
+  script.id = id;
+  script.setAttribute('type', 'application/ld+json');
+  script.textContent = JSON.stringify(data);
+  if (!existing) {
+    document.head.appendChild(script);
+  }
+}
+
+export function applyPublicPageSeo(pathname: string): void {
+  if (typeof document === 'undefined') return;
+
+  let meta = STATIC_SEO[pathname];
+  if (!meta && pathname.startsWith('/tools/')) {
+    const slug = pathname.slice('/tools/'.length);
+    const calc = PUBLIC_CALC_META.find((c) => c.slug === slug);
+    if (calc) {
+      meta = {
+        title: `${calc.title} — PocketFi`,
+        description: calc.description,
+      };
+    }
+  }
+  if (!meta && pathname.startsWith('/learn/')) {
+    meta = {
+      title: 'Learning Guide — PocketFi Learn',
+      description: 'Practical personal finance guide from PocketFi Learning Hub.',
+    };
+  }
+  if (!meta) {
+    meta = {
+      title: 'Page Not Found — PocketFi',
+      description: 'The page you requested could not be found.',
+    };
+  }
+
+  document.title = meta.title;
+  upsertMeta('name', 'description', meta.description);
+  upsertMeta('property', 'og:title', meta.title);
+  upsertMeta('property', 'og:description', meta.description);
+  upsertMeta('property', 'og:type', 'website');
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  if (origin) {
+    const canonicalUrl = `${origin}/#${pathname}`;
+    upsertMeta('property', 'og:url', canonicalUrl);
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', canonicalUrl);
+  }
+
+  upsertJsonLd('pocketfi-org-jsonld', {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'PocketFi',
+    url: origin || 'https://pocketfi.in',
+    email: PUBLIC_SUPPORT_EMAIL,
+  });
+
+  if (pathname === '/faq') {
+    upsertJsonLd('pocketfi-faq-jsonld', {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQ_SECTIONS.flatMap((section) =>
+        section.items.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      ),
+    });
+  } else {
+    upsertJsonLd('pocketfi-faq-jsonld', null);
+  }
+}
+
+================================================================================
+FILE: src/services/api/publicApi.ts
+================================================================================
+import { API_V1_BASE, apiRequest } from './client';
+import { CalcId } from '../../types';
+
+const ANON_ID_KEY = 'pocketfi.analytics.anon_id';
+
+function getAnonymousId(): string {
+  try {
+    let id = window.localStorage.getItem(ANON_ID_KEY);
+    if (!id) {
+      id = `anon_${Math.random().toString(36).slice(2, 12)}`;
+      window.localStorage.setItem(ANON_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'anon_session';
+  }
+}
+
+export function trackPublicAnalyticsEvent(
+  event: 'public_calculator_used' | 'tools_cta_clicked' | 'learn_article_viewed',
+  properties?: Record<string, unknown>,
+): void {
+  void fetch(`${API_V1_BASE}/analytics/public/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event, properties, anonymous_id: getAnonymousId() }),
+  }).catch(() => {});
+}
+
+export interface PublicContactPayload {
+  name: string;
+  email: string;
+  category: string;
+  subject: string;
+  message: string;
+}
+
+export interface PublicContactResponse {
+  status: string;
+  message: string;
+  reference?: string;
+}
+
+export async function submitPublicContact(payload: PublicContactPayload): Promise<PublicContactResponse> {
+  return apiRequest<PublicContactResponse>('/public/contact', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+const CALC_ENDPOINT_MAP: Record<CalcId, string> = {
+  fire: '/public/calculators/fire',
+  retirement: '/public/calculators/retirement',
+  sip: '/public/calculators/sip',
+  step_up_sip: '/public/calculators/step-up-sip',
+  goal: '/public/calculators/goal',
+  emi: '/public/calculators/emi',
+  emergency: '/public/calculators/emergency-fund',
+  net_worth: '/public/calculators/net-worth',
+  health: '/public/calculators/health',
+  allocation: '/public/calculators/asset-allocation',
+};
+
+export async function runPublicCalculator(
+  calcId: CalcId,
+  payload: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const endpoint = CALC_ENDPOINT_MAP[calcId];
+  const data = await apiRequest<Record<string, unknown>>(endpoint, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  trackPublicAnalyticsEvent('public_calculator_used', { calculator: calcId });
+  return data;
+}
+
+export interface PublicLearnLessonSummary {
+  slug: string;
+  title: string;
+  category: string;
+  summary: string;
+  difficulty?: string;
+  conversion_cta?: string;
+  tool_slug?: string;
+}
+
+export interface PublicLearnLessonDetail extends PublicLearnLessonSummary {
+  content_md: string;
+  disclaimer?: string;
+  quiz_count?: number;
+}
+
+export async function fetchPublicLearnLessons(): Promise<{ lessons: PublicLearnLessonSummary[] }> {
+  return apiRequest<{ lessons: PublicLearnLessonSummary[] }>('/public/learn/lessons');
+}
+
+export async function fetchPublicLearnLesson(slug: string): Promise<PublicLearnLessonDetail> {
+  const data = await apiRequest<PublicLearnLessonDetail>(`/public/learn/lessons/${encodeURIComponent(slug)}`);
+  trackPublicAnalyticsEvent('learn_article_viewed', { slug });
+  return data;
+}
+
+================================================================================
+FILE: src/website/publicContent.ts
+================================================================================
+import { PublicRoutePath } from '../types';
+
+export const PUBLIC_SUPPORT_EMAIL = 'support@pocketfi.in';
+export const LEGAL_LAST_UPDATED = '2026-12-29';
+export const PRIVACY_CONSENT_VERSION = '2026.10.26';
+
+export const HOME_FAQ_TEASER = [
+  {
+    q: 'What is PocketFi?',
+    a: 'PocketFi is a personal finance management and financial planning platform that helps you understand cash flow, budgets, goals, assets, liabilities, and long-term scenarios.',
+  },
+  {
+    q: 'Is PocketFi free?',
+    a: 'Yes. Free includes up to 10 accounts, 7 budget categories (3 sub-categories each), 2 goals (earn up to 2 more), 5 statement uploads/month, 10 Arthur messages/month, and 1 export/month. Pro (₹49/mo, ₹499/yr, or ₹999 lifetime) unlocks unlimited planning and 500 Arthur messages/month.',
+  },
+  {
+    q: 'Is my financial data secure?',
+    a: 'PocketFi uses Google sign-in via Clerk, encrypted HTTPS/TLS transport, per-user authorization, and manual/CSV tracking with no bank-credential sharing. See our Security page for details.',
+  },
+  {
+    q: 'Can I use PocketFi on my phone?',
+    a: 'Yes. Install PocketFi as a PWA from your browser or inside the app — the installed app opens at /app/.',
+  },
+  {
+    q: 'Can I cancel my subscription?',
+    a: 'Yes. Manage cancellation anytime from Settings → PocketFi Pro. Access continues until the end of your paid period, and lifetime plans have no renewal.',
+  },
+  {
+    q: 'Does PocketFi provide investment advice?',
+    a: 'No. PocketFi provides financial management and educational guidance — not regulated investment, tax, legal, or advisory services.',
+  },
+] as const;
+
+export interface FaqItemData {
+  q: string;
+  a: string;
+  link?: PublicRoutePath;
+  linkLabel?: string;
+}
+
+export const FAQ_SECTIONS: { title: string; items: FaqItemData[] }[] = [
+  {
+    title: 'General',
+    items: [
+      {
+        q: 'What is PocketFi?',
+        a: 'PocketFi is a personal finance management, planning, and financial education platform for Indian households who want a clearer picture of their money.',
+      },
+      {
+        q: 'How do I sign in?',
+        a: 'PocketFi uses Google sign-in via Clerk. We do not require bank passwords or Account Aggregator (AA) live-sync credentials.',
+      },
+      {
+        q: 'Who is PocketFi for?',
+        a: 'Anyone who wants to track spending, organize accounts, set goals, and understand long-term financial scenarios in INR.',
+      },
+      {
+        q: 'Does PocketFi work on mobile?',
+        a: 'Yes. Use PocketFi in your mobile browser or install the PWA for a focused app-like experience at /app/.',
+      },
+    ],
+  },
+  {
+    title: 'Accounts & data',
+    items: [
+      {
+        q: 'What financial information can I track?',
+        a: 'Accounts (up to 10 on Free, unlimited on Pro), transactions, categories, sub-categories, budgets, goals, portfolio holdings, liabilities, and net worth.',
+      },
+      {
+        q: 'Can I import statements?',
+        a: 'Yes. Free includes 5 statement uploads per month; Pro includes unlimited uploads. You review every parsed row before it updates your ledger or portfolio.',
+      },
+      {
+        q: 'Can I manually add transactions?',
+        a: 'Yes. The ledger supports manual entry, sub-categorization, local SMS parsing, and reconciliation workflows.',
+      },
+      {
+        q: 'Can I export or delete my data?',
+        a: 'Yes. Free includes 1 data export per month (unlimited on Pro), and full account deletion is available in Settings. See our Privacy Notice for DPDP retention details.',
+        link: '/privacy',
+        linkLabel: 'Privacy Notice',
+      },
+    ],
+  },
+  {
+    title: 'Budgeting & planning',
+    items: [
+      {
+        q: 'What is the 50/30/20 budget?',
+        a: 'A framework that splits take-home income across needs (50%), wants (30%), and savings and investments (20%). Free supports 7 budget categories with 3 sub-categories each; Pro is unlimited.',
+      },
+      {
+        q: 'How many goals can I track?',
+        a: 'Free includes 2 active goals (and you can earn up to 2 more). Pro includes unlimited goals.',
+      },
+      {
+        q: 'What is Monte Carlo FIRE analysis?',
+        a: 'A probabilistic simulation (Pro) that models many Indian CPI-aware market outcomes to show a range of possible FIRE timelines — not a single guaranteed result.',
+      },
+      {
+        q: 'Are PocketFi projections guaranteed?',
+        a: 'No. Projections are illustrative scenarios based on assumptions you provide. They are not guarantees of future financial outcomes.',
+      },
+    ],
+  },
+  {
+    title: 'Arthur',
+    items: [
+      {
+        q: 'What is Arthur?',
+        a: 'Arthur is PocketFi’s AI financial planning and education assistant. It explains your data, explores scenarios, and drafts approval-gated proposals. Free includes 10 messages/month; Pro includes 500 messages/month.',
+      },
+      {
+        q: 'Can Arthur make transactions or change my data?',
+        a: 'No. Arthur cannot move money or modify financial records without your explicit approval in the product.',
+      },
+      {
+        q: 'Does Arthur provide investment advice?',
+        a: 'No. Arthur provides educational and informational guidance — not regulated investment advice.',
+      },
+      {
+        q: 'How does PocketFi protect financial information when using AI?',
+        a: 'Arthur responses are generated within application authorization controls. Financial state changes remain under explicit user approval.',
+      },
+    ],
+  },
+  {
+    title: 'Subscription',
+    items: [
+      {
+        q: 'What does Pro cost and what does it include?',
+        a: 'Pro is ₹49/month, ₹499/year (Best value), or ₹999 lifetime one-time. It unlocks unlimited accounts, 7+ budget categories & sub-categories, unlimited goals, unlimited statement uploads and exports, Monte Carlo FIRE, advanced health score, monthly review, AI scenario planning, and 500 Arthur messages a month.',
+        link: '/pricing',
+        linkLabel: 'View pricing',
+      },
+      {
+        q: 'How do I cancel?',
+        a: 'Open PocketFi → Settings → PocketFi Pro. Access continues until the end of your current paid period. Lifetime plans have no renewal.',
+        link: '/cancellation-policy',
+        linkLabel: 'Cancellation Policy',
+      },
+      {
+        q: 'What is the refund policy?',
+        a: 'Annual plans are eligible for a 7-day prorated refund if requested, and lifetime plans are refundable within 7 days of purchase.',
+        link: '/refund-policy',
+        linkLabel: 'Refund Policy',
+      },
+      {
+        q: 'What happens after cancellation?',
+        a: 'Pro features remain active until the paid period ends, then revert to Free tier limits. Your data stays in your account unless you delete it.',
+      },
+    ],
+  },
+];
+
+export const FEATURE_GROUPS = [
+  {
+    id: 'track',
+    title: 'Track',
+    summary: 'Know where every rupee goes with manual accounts, nested categories, and private CSV/XLSX imports.',
+    items: ['Transactions', 'Income & Expenses', 'Up to 10 accounts (Free) / Unlimited (Pro)', 'Categories & Sub-categories', '5 statement uploads/mo (Free) / Unlimited (Pro)'],
+  },
+  {
+    id: 'budget',
+    title: 'Budget',
+    summary: 'Give every rupee a purpose using 50/30/20 allocation and expandable Category → Sub-Category envelopes.',
+    items: ['50/30/20 framework', '7 budget categories & 3 sub-categories each (Free)', 'Unlimited categories & sub-categories (Pro)', 'Live spent vs. remaining', 'Cash-flow awareness'],
+  },
+  {
+    id: 'plan',
+    title: 'Plan',
+    summary: 'Turn financial goals into an actionable roadmap with Indian CPI-aware FIRE and Monte Carlo modeling.',
+    items: ['2 goals on Free (earn up to 2 more) / Unlimited on Pro', 'Savings targets', 'Debt & EMI planning', 'FIRE scenarios', 'Monte Carlo stress tests (Pro)'],
+  },
+  {
+    id: 'understand',
+    title: 'Understand',
+    summary: 'See your complete balance sheet and how your wealth changes over time.',
+    items: ['Net worth tracking', 'Assets & Liabilities', 'Multi-asset portfolio (EPF, PPF, SGB, MF, Equity)', 'Advanced health score (Pro)', '1 export/mo (Free) / Unlimited (Pro)'],
+  },
+  {
+    id: 'learn',
+    title: 'Learn',
+    summary: 'Build lasting financial habits with Arthur AI proposals, bite-sized guides, and daily quests.',
+    items: ['Arthur AI (10 msgs/mo Free · 500 msgs/mo Pro)', 'Approval-gated AI proposals', 'Learning Center guides', 'Daily Money Quest', 'Weekly Money Date'],
+  },
+] as const;
+
+export const SECURITY_BLOCKS = [
+  {
+    title: 'Account security',
+    body: 'Google sign-in via Clerk, authenticated session management, per-user authorization, and strict account isolation ensure your workspace is private to you.',
+  },
+  {
+    title: 'Data protection',
+    body: 'HTTPS/TLS encryption in transit, controlled backend access, database access controls, and server-side secrets — payment keys never ship to the browser.',
+  },
+  {
+    title: 'Financial data integrity',
+    body: 'PocketFi uses structured financial records, manual tracking, and local CSV/XLSX import review flows designed to preserve consistency across transactions, balances, and calculations.',
+  },
+  {
+    title: 'AI safety',
+    body: 'Arthur provides planning and education assistance using approval-gated proposal cards while financial state changes remain under application control and explicit user intent.',
+  },
+  {
+    title: 'Payment security',
+    body: 'Payment processing is handled through Razorpay. PocketFi does not store customers’ full card credentials, UPI VPAs, or payment phone/email details in payment records.',
+  },
+  {
+    title: 'Privacy controls',
+    body: 'DPDP-aligned consent controls (version 2026.10.26), JSON data export, account deletion, and privacy requests are available from Settings inside the app.',
+  },
+] as const;
+
+export const ABOUT_PHILOSOPHY = [
+  'Trust before intelligence',
+  'Clarity before complexity',
+  'User control',
+  'Transparent calculations',
+  'Privacy by design',
+  'Progressive disclosure',
+  'Actionable financial understanding',
+] as const;
+
+export interface LegalSection {
+  heading: string;
+  paragraphs: string[];
+}
+
+export const TERMS_SECTIONS: LegalSection[] = [
+  { heading: '1. Introduction', paragraphs: ['These Terms & Conditions govern your use of PocketFi. By creating an account or using the service, you agree to these terms.', 'PocketFi provides personal finance management and educational tools — not regulated investment, tax, legal, or financial advisory services.'] },
+  { heading: '2. Definitions', paragraphs: ['"PocketFi", "we", "us" refers to the PocketFi platform.', '"User", "you" refers to the individual using PocketFi.', '"Subscription" or "Pro" refers to a paid Pro plan (₹49/month, ₹499/year, or ₹999 lifetime one-time) billed through Razorpay.'] },
+  { heading: '3. Eligibility', paragraphs: ['You must be at least 18 years old and capable of entering a binding agreement under applicable law.'] },
+  { heading: '4. Account registration', paragraphs: ['PocketFi uses Google sign-in via Clerk. You are responsible for maintaining the security of your Google account and for activity under your PocketFi workspace.'] },
+  { heading: '5. Use of PocketFi', paragraphs: ['Use PocketFi only for lawful personal finance management purposes. Do not attempt to access other users’ data or disrupt the service.'] },
+  { heading: '6. User responsibilities', paragraphs: ['You are responsible for the accuracy of financial information you enter or import via CSV/XLSX, and for decisions you make based on PocketFi outputs.'] },
+  { heading: '7. Free & Pro plan limits', paragraphs: ['Free accounts include up to 10 accounts, 7 budget categories (3 sub-categories each), 2 goals (earn up to 2 more), 5 statement uploads/month, 10 Arthur messages/month, and 1 data export/month. Pro unlocks unlimited accounts, budgets, goals, uploads, exports, and 500 Arthur messages/month.'] },
+  { heading: '8. AI features (Arthur)', paragraphs: ['Arthur provides AI-assisted financial planning and education. AI outputs may contain errors and must not be treated as professional advice. Arthur never executes financial transactions or mutates records without explicit user approval.'] },
+  { heading: '9. Financial calculations and projections', paragraphs: ['Calculations and Monte Carlo FIRE projections use assumptions you supply. Results are illustrative scenarios, not guarantees.'] },
+  { heading: '10. Third-party services', paragraphs: ['Authentication (Clerk with Google sign-in), payments (Razorpay), and email delivery involve third-party processors subject to their own terms.'] },
+  { heading: '11. Subscriptions and payments', paragraphs: ['Paid plans are billed in INR through Razorpay: ₹49/month, ₹499/year (Best value), or ₹999 lifetime one-time. Amounts shown on /pricing match server-side checkout amounts.'] },
+  { heading: '12. Renewals, cancellation & refunds', paragraphs: ['Monthly and annual subscriptions renew automatically unless cancelled before renewal in Settings → PocketFi Pro. Lifetime plans are one-time with no renewal. Refunds follow our Refund Policy and cancellations follow our Cancellation Policy.'] },
+  { heading: '13. Intellectual property & acceptable use', paragraphs: ['PocketFi software, branding, and content are protected. Do not reverse engineer, scrape, or misuse the platform.'] },
+  { heading: '14. Disclaimers & limitation of liability', paragraphs: ['PocketFi is provided "as is" to the extent permitted by law. To the extent permitted by law, PocketFi’s liability is limited to amounts you paid for the service in the preceding twelve months.'] },
+  { heading: '15. Governing law & contact', paragraphs: [`These terms are governed by the laws of India, subject to applicable consumer protections. Questions: ${PUBLIC_SUPPORT_EMAIL}`] },
+];
+
+export const PRIVACY_SECTIONS: LegalSection[] = [
+  { heading: '1. Overview & DPDP alignment', paragraphs: [`This Privacy Notice explains how PocketFi collects, uses, retains, and protects personal data in alignment with India’s Digital Personal Data Protection (DPDP) Act. Current consent version: ${PRIVACY_CONSENT_VERSION}.`] },
+  { heading: '2. Sign-in & account data', paragraphs: ['PocketFi uses Google sign-in via Clerk. We store your account identifier, name, email address, profile preferences, and subscription tier.'] },
+  { heading: '3. Financial data you provide', paragraphs: ['PocketFi stores the accounts, transactions, budgets, goals, portfolio holdings, liabilities, and CSV/XLSX imports you enter. PocketFi does not require bank credentials or Account Aggregator (AA) live-sync access.'] },
+  { heading: '4. Data minimization & retention schedules', paragraphs: [
+    'OTP verification rows are automatically deleted after 24 hours.',
+    'Raw bank SMS text is cleared after 30 days and is only stored if you explicitly opt in.',
+    'Full loan account numbers are masked to the last 4 digits by default.',
+    'Payment records do not keep your email address, phone number, or UPI VPA.',
+  ] },
+  { heading: '5. How we use information', paragraphs: ['We use your data to operate the workspace, compute budgets and FIRE projections, power Arthur AI responses within authorization controls, and respond to support requests. We do not sell your personal financial data.'] },
+  { heading: '6. Payment processing', paragraphs: ['Payments are processed by Razorpay. PocketFi does not store full card credentials, UPI VPAs, or payment contact details in payment records.'] },
+  { heading: '7. Third-party processors', paragraphs: ['We use Clerk (Google sign-in authentication), Razorpay (payments), and email delivery providers under appropriate safeguards.'] },
+  { heading: '8. Data export & deletion (User rights)', paragraphs: [`You can export your complete financial data in JSON format or permanently delete your account and associated records anytime from Settings inside the app. For privacy requests, contact ${PUBLIC_SUPPORT_EMAIL}.`] },
+  { heading: '9. Security & contact', paragraphs: [`We use HTTPS/TLS, access controls, and server-side secret management. Report any security or privacy concern to ${PUBLIC_SUPPORT_EMAIL}.`] },
+];
+
+export const REFUND_SECTIONS: LegalSection[] = [
+  { heading: '1. Overview', paragraphs: ['This Refund Policy explains when PocketFi Pro payments (₹49/month, ₹499/year, or ₹999 lifetime one-time) may be refunded.'] },
+  { heading: '2. Annual plan — 7-day prorated refund', paragraphs: ['For the ₹499/year annual plan, you may request a 7-day prorated refund within 7 days of purchase by contacting support.'] },
+  { heading: '3. Lifetime plan — refundable within 7 days', paragraphs: ['For the ₹999 lifetime one-time plan, you may request a full refund within 7 days of purchase.'] },
+  { heading: '4. Duplicate charges & failed activations', paragraphs: ['If you were charged twice or payment succeeded without activating Pro, contact us within 7 days with your Razorpay payment ID for a full refund or activation fix.'] },
+  { heading: '5. How to request a refund', paragraphs: [`Email ${PUBLIC_SUPPORT_EMAIL} with your registered email address, Razorpay payment ID, and reason for the request.`] },
+  { heading: '6. Processing timeline', paragraphs: ['Approved refunds are processed to the original payment method within 5–10 business days, subject to Razorpay and bank timelines.'] },
+];
+
+export const CANCELLATION_SECTIONS: LegalSection[] = [
+  { heading: '1. Cancel anytime', paragraphs: ['You can cancel your monthly (₹49/mo) or annual (₹499/yr) PocketFi Pro subscription anytime from Settings → PocketFi Pro inside the app.'] },
+  { heading: '2. Access continues until period end', paragraphs: ['When you cancel, future renewals are stopped immediately and your Pro features remain active until the end of your current paid billing period.'] },
+  { heading: '3. Lifetime plan', paragraphs: ['The ₹999 lifetime one-time plan has no recurring renewal and does not require cancellation.'] },
+  { heading: '4. After your paid period ends', paragraphs: ['Pro entitlements revert to Free tier limits (10 accounts, 7 budget categories with 3 sub-categories each, 2 goals, 5 uploads/mo, 10 Arthur messages/mo, 1 export/mo). Your existing data remains in your account unless you delete it.'] },
+  { heading: '5. Contact', paragraphs: [`Need help cancelling? Email ${PUBLIC_SUPPORT_EMAIL}.`] },
+];
+
+================================================================================
+FILE: src/components/PublicLayout.tsx
+================================================================================
+import React, { useEffect, useState } from 'react';
+import { Download, Mail, Menu, Moon, Sun, X } from 'lucide-react';
+import { usePocketFi } from '../store/PocketFiContext';
+import { RoutePath } from '../types';
+import { applyPublicPageSeo } from '../website/publicSeo';
+import { PUBLIC_SUPPORT_EMAIL } from '../website/publicContent';
+import { Button } from './ui';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const HEADER_LINKS: { label: string; path: RoutePath }[] = [
+  { label: 'Features', path: '/features' },
+  { label: 'Pricing', path: '/pricing' },
+  { label: 'Tools', path: '/tools' },
+  { label: 'Learn', path: '/learn' },
+  { label: 'Security', path: '/security' },
+];
+
+const FOOTER_PRODUCT: { label: string; path: RoutePath }[] = [
+  { label: 'Home', path: '/' },
+  { label: 'Features', path: '/features' },
+  { label: 'Pricing', path: '/pricing' },
+  { label: 'Calculators', path: '/tools' },
+  { label: 'Learning Hub', path: '/learn' },
+];
+
+const FOOTER_COMPANY: { label: string; path: RoutePath }[] = [
+  { label: 'About', path: '/about' },
+  { label: 'Security & DPDP', path: '/security' },
+  { label: 'FAQ', path: '/faq' },
+  { label: 'Contact', path: '/contact' },
+];
+
+const FOOTER_LEGAL: { label: string; path: RoutePath }[] = [
+  { label: 'Terms of Service', path: '/terms' },
+  { label: 'Privacy Notice', path: '/privacy' },
+  { label: 'Refund Policy', path: '/refund-policy' },
+  { label: 'Cancellation Policy', path: '/cancellation-policy' },
+];
+
+export function PublicLayout({ children }: { children: React.ReactNode }) {
+  const { route, navigate, setTheme, state } = usePocketFi();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    applyPublicPageSeo(route.path);
+  }, [route.path]);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
+
+  const isDark =
+    state.theme === 'dark' ||
+    (state.theme === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  const go = (path: RoutePath) => {
+    setMobileOpen(false);
+    navigate(path);
+  };
+
+  const toggleTheme = () => {
+    setTheme(isDark ? 'light' : 'dark');
+  };
+
+  const isActive = (path: RoutePath) =>
+    path === '/' ? route.path === '/' : route.path === path || route.path.startsWith(`${path}/`);
+
+  return (
+    <div className="min-h-[100dvh] flex flex-col bg-[#f8f9fa] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100">
+      <header className="sticky top-0 z-30 border-b border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => go('/')}
+            className="inline-flex items-center gap-2.5 cursor-pointer shrink-0"
+          >
+            <span className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">
+              P
+            </span>
+            <span className="text-base font-bold tracking-tight">PocketFi</span>
+          </button>
+
+          <nav className="hidden md:flex items-center gap-1" aria-label="Public navigation">
+            {HEADER_LINKS.map((link) => (
+              <button
+                key={link.path}
+                type="button"
+                onClick={() => go(link.path)}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                  isActive(link.path)
+                    ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/70 dark:hover:bg-zinc-900'
+                }`}
+              >
+                {link.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <div className="hidden sm:flex items-center gap-2">
+              {state.authenticated ? (
+                <Button size="sm" onClick={() => go('/app/overview')}>
+                  Open App
+                </Button>
+              ) : (
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => go('/app/login')}>
+                    Sign in
+                  </Button>
+                  <Button size="sm" onClick={() => go('/app/signup')}>
+                    Start Free
+                  </Button>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label="Toggle menu"
+              className="md:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 cursor-pointer"
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {mobileOpen && (
+          <div className="md:hidden border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 py-4 space-y-2">
+            {HEADER_LINKS.map((link) => (
+              <button
+                key={link.path}
+                type="button"
+                onClick={() => go(link.path)}
+                className={`block w-full text-left px-3 py-2 rounded-lg text-sm font-medium cursor-pointer ${
+                  isActive(link.path)
+                    ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
+                    : 'text-zinc-600 dark:text-zinc-400'
+                }`}
+              >
+                {link.label}
+              </button>
+            ))}
+            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex flex-col gap-2">
+              {state.authenticated ? (
+                <Button className="w-full" size="sm" onClick={() => go('/app/overview')}>
+                  Open App
+                </Button>
+              ) : (
+                <>
+                  <Button className="w-full" variant="secondary" size="sm" onClick={() => go('/app/login')}>
+                    Sign in
+                  </Button>
+                  <Button className="w-full" size="sm" onClick={() => go('/app/signup')}>
+                    Start Free
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        {children}
+      </main>
+
+      <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
+            <div className="col-span-2 sm:col-span-1 space-y-3">
+              <div className="inline-flex items-center gap-2">
+                <span className="h-7 w-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">
+                  P
+                </span>
+                <span className="font-bold text-sm">PocketFi</span>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                Calm personal finance, sub-category budgeting, and probabilistic FIRE planning built for Indian households.
+              </p>
+              <a
+                href={`mailto:${PUBLIC_SUPPORT_EMAIL}`}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                {PUBLIC_SUPPORT_EMAIL}
+              </a>
+              {installPrompt && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => void handleInstallApp()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-emerald-600" />
+                    Install app
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Product
+              </h3>
+              <ul className="space-y-2">
+                {FOOTER_PRODUCT.map((item) => (
+                  <li key={item.path}>
+                    <button
+                      type="button"
+                      onClick={() => go(item.path)}
+                      className="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Company
+              </h3>
+              <ul className="space-y-2">
+                {FOOTER_COMPANY.map((item) => (
+                  <li key={item.path}>
+                    <button
+                      type="button"
+                      onClick={() => go(item.path)}
+                      className="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Legal
+              </h3>
+              <ul className="space-y-2">
+                {FOOTER_LEGAL.map((item) => (
+                  <li key={item.path}>
+                    <button
+                      type="button"
+                      onClick={() => go(item.path)}
+                      className="text-xs text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-8 pt-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <span>© {new Date().getFullYear()} PocketFi. Manual tracking & CSV import only (no AA live-sync).</span>
+            <span>Informational planning tool · Not SEBI-registered advice</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+================================================================================
+FILE: src/pages/PublicContentPages.tsx
+================================================================================
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, Sparkles } from 'lucide-react';
+import { PUBLIC_ARTICLES, PUBLIC_CALC_META } from '../mocks/marketingData';
+import { usePocketFi } from '../store/PocketFiContext';
+import { CalcSlug } from '../types';
+import { CalculatorWorkbench } from '../components/CalculatorWorkbench';
+import { Button, Card } from '../components/ui';
+import {
+  PublicLearnLessonDetail,
+  PublicLearnLessonSummary,
+  fetchPublicLearnLesson,
+  fetchPublicLearnLessons,
+  trackPublicAnalyticsEvent,
+} from '../services/api/publicApi';
+
+function SavePlanCta({ calculator }: { calculator?: string }) {
+  const { navigate } = usePocketFi();
+
+  return (
+    <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/25">
+      <div className="flex items-start gap-3 min-w-0">
+        <div className="h-9 w-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+          <Sparkles className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            Save this plan — create free account
+          </div>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
+            Track up to 10 accounts, 7 budget categories, and 2 goals free with Google sign-in.
+          </p>
+        </div>
+      </div>
+      <Button
+        size="sm"
+        className="shrink-0"
+        onClick={() => {
+          trackPublicAnalyticsEvent('tools_cta_clicked', calculator ? { calculator } : undefined);
+          navigate('/app/signup');
+        }}
+      >
+        Save this plan — create free account
+      </Button>
+    </Card>
+  );
+}
+
+export function PublicToolsHubPage() {
+  const { navigate } = usePocketFi();
+
+  return (
+    <div className="space-y-8">
+      <div className="max-w-2xl space-y-2">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Financial Calculators</h1>
+        <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+          Ten interactive Indian personal finance calculators with INR / Lakh / Crore breakdowns.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {PUBLIC_CALC_META.map((calc) => (
+          <Card key={calc.slug} className="p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center text-emerald-600">
+                <Calculator className="h-4 w-4" />
+              </div>
+              <h2 className="text-base font-semibold pt-1">{calc.title}</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">{calc.description}</p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => navigate(`/tools/${calc.slug}`)}>
+              Launch {calc.shortTitle}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Card>
+        ))}
+      </div>
+
+      <SavePlanCta />
+    </div>
+  );
+}
+
+export function PublicCalculatorDetailPage({ slug }: { slug: CalcSlug }) {
+  const { navigate, state } = usePocketFi();
+  const meta = PUBLIC_CALC_META.find((c) => c.slug === slug) ?? PUBLIC_CALC_META[0];
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => navigate('/tools')}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to all calculators
+        </button>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{meta.title}</h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{meta.description}</p>
+        </div>
+      </div>
+
+      <CalculatorWorkbench
+        active={meta.id}
+        usePublicApi
+        seedExpenses={state.fireFacts.monthlyExpenses}
+        seedAge={state.fireFacts.currentAge}
+        seedRetireAge={state.fireFacts.targetRetirementAge}
+      />
+
+      <SavePlanCta calculator={meta.slug} />
+
+      <div className="space-y-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">More Calculators</h2>
+        <div className="flex flex-wrap gap-2">
+          {PUBLIC_CALC_META.filter((c) => c.slug !== meta.slug).map((c) => (
+            <Button key={c.slug} variant="ghost" size="sm" onClick={() => navigate(`/tools/${c.slug}`)}>
+              {c.shortTitle}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const FALLBACK_LESSONS: PublicLearnLessonSummary[] = PUBLIC_ARTICLES.map((a) => ({
+  slug: a.slug,
+  title: a.title,
+  category: a.topic,
+  summary: a.summary,
+}));
+
+export function PublicLearnHubPage() {
+  const { navigate } = usePocketFi();
+  const [lessons, setLessons] = useState<PublicLearnLessonSummary[]>(FALLBACK_LESSONS);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPublicLearnLessons()
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.lessons) && res.lessons.length > 0) {
+          setLessons(res.lessons);
+        }
+      })
+      .catch(() => {
+        // Keep static fallback lessons gracefully
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="space-y-8">
+      <div className="max-w-2xl space-y-2">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Learning Hub</h1>
+        <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+          Practical guides on budgeting, asset allocation, Indian taxation, and reaching FIRE calmly.
+        </p>
+      </div>
+
+      {loading && lessons.length === 0 ? (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading guides…</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {lessons.map((lesson) => (
+            <Card key={lesson.slug} className="p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                    <BookOpen className="h-3.5 w-3.5" />
+                    {lesson.category}
+                  </span>
+                </div>
+                <h2 className="text-base font-semibold">{lesson.title}</h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">{lesson.summary}</p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => navigate(`/learn/${lesson.slug}`)}>
+                Read article
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <SavePlanCta />
+    </div>
+  );
+}
+
+export function PublicArticleDetailPage({ slug }: { slug: string }) {
+  const { navigate } = usePocketFi();
+  const staticArticle = PUBLIC_ARTICLES.find((a) => a.slug === slug);
+  const [remoteArticle, setRemoteArticle] = useState<PublicLearnLessonDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    setRemoteArticle(null);
+
+    void fetchPublicLearnLesson(slug)
+      .then((res) => {
+        if (!cancelled) {
+          setRemoteArticle(res);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          if (staticArticle) {
+            trackPublicAnalyticsEvent('learn_article_viewed', { slug });
+          } else {
+            setNotFound(true);
+          }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, staticArticle]);
+
+  if (loading && !staticArticle) {
+    return (
+      <Card className="p-8 text-center max-w-lg mx-auto">
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading guide…</p>
+      </Card>
+    );
+  }
+
+  if (notFound || (!remoteArticle && !staticArticle)) {
+    return (
+      <Card className="p-8 text-center space-y-3 max-w-lg mx-auto">
+        <h1 className="text-lg font-semibold">Article not found</h1>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          The guide you requested could not be found. Browse all available articles below.
+        </p>
+        <Button size="sm" onClick={() => navigate('/learn')}>
+          Back to Learning Hub
+        </Button>
+      </Card>
+    );
+  }
+
+  if (remoteArticle) {
+    const paragraphs = remoteArticle.content_md
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    return (
+      <article className="max-w-3xl mx-auto space-y-6">
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => navigate('/learn')}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Learning Hub
+          </button>
+          <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <span className="font-medium text-emerald-700 dark:text-emerald-400">{remoteArticle.category}</span>
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight">{remoteArticle.title}</h1>
+          <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">{remoteArticle.summary}</p>
+        </div>
+
+        <Card className="p-6 space-y-3">
+          {paragraphs.map((para, idx) => (
+            <p key={idx} className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+              {para}
+            </p>
+          ))}
+        </Card>
+
+        {remoteArticle.disclaimer && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{remoteArticle.disclaimer}</p>
+        )}
+
+        <SavePlanCta />
+      </article>
+    );
+  }
+
+  return (
+    <article className="max-w-3xl mx-auto space-y-6">
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => navigate('/learn')}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Learning Hub
+        </button>
+        <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="font-medium text-emerald-700 dark:text-emerald-400">{staticArticle!.topic}</span>
+          <span>·</span>
+          <span>{staticArticle!.readMinutes} min read</span>
+          <span>·</span>
+          <span>Published {staticArticle!.publishedAt}</span>
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight">{staticArticle!.title}</h1>
+        <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">{staticArticle!.summary}</p>
+      </div>
+
+      {staticArticle!.body.length > 0 && (
+        <Card className="p-6 space-y-3">
+          {staticArticle!.body.map((para, idx) => (
+            <p key={idx} className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+              {para}
+            </p>
+          ))}
+        </Card>
+      )}
+
+      <Card className="p-6 space-y-4">
+        <h2 className="text-base font-semibold">Key Takeaways</h2>
+        <ul className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed list-disc pl-5">
+          {staticArticle!.keyPoints.map((point: string) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ul>
+      </Card>
+
+      {staticArticle!.example && (
+        <Card className="p-5 space-y-1.5 bg-zinc-50 dark:bg-zinc-900/60">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Example
+          </h3>
+          <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{staticArticle!.example}</p>
+        </Card>
+      )}
+
+      <SavePlanCta />
+    </article>
+  );
+}
+
+================================================================================
+FILE: src/pages/PublicMarketingPages.tsx
+================================================================================
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Lock,
+  Mail,
+  Shield,
+  Sparkles,
+} from 'lucide-react';
+import { PUBLIC_CALC_META } from '../mocks/marketingData';
+import { usePocketFi } from '../store/PocketFiContext';
+import { Button, Card, Field, Input, Textarea } from '../components/ui';
+import {
+  ABOUT_PHILOSOPHY,
+  CANCELLATION_SECTIONS,
+  FAQ_SECTIONS,
+  FEATURE_GROUPS,
+  HOME_FAQ_TEASER,
+  LEGAL_LAST_UPDATED,
+  PRIVACY_SECTIONS,
+  PUBLIC_SUPPORT_EMAIL,
+  REFUND_SECTIONS,
+  SECURITY_BLOCKS,
+  TERMS_SECTIONS,
+} from '../website/publicContent';
+import {
+  BillingCycle,
+  PLAN_FEATURE_MATRIX,
+  PLAN_SUMMARY,
+  PRO_BILLING_OPTIONS,
+  cellLabel,
+} from '../website/publicPricing';
+import { submitPublicContact } from '../services/api/publicApi';
+
+const CONTACT_CATEGORIES = [
+  'Account',
+  'Billing',
+  'Technical issue',
+  'Data & Privacy',
+  'Feedback',
+  'Other',
+] as const;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function LandingPage() {
+  const { navigate } = usePocketFi();
+
+  return (
+    <div className="space-y-16">
+      <section className="text-center max-w-3xl mx-auto space-y-6 pt-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          <Sparkles className="h-3.5 w-3.5" />
+          Built for Indian households · INR, L &amp; Cr native
+        </div>
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 leading-[1.1]">
+          Calm wealth tracking, sub-category budgets &amp; FIRE clarity.
+        </h1>
+        <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-2xl mx-auto">
+          Organize up to 10 accounts free, track every rupee with nested Category → Sub-Category envelopes, import CSV statements privately, and test early retirement with Monte Carlo simulations.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <Button size="lg" onClick={() => navigate('/app/signup')}>
+            Start Free with Google
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+          <Button size="lg" variant="secondary" onClick={() => navigate('/tools')}>
+            Try Calculators
+          </Button>
+        </div>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Google sign-in via Clerk · Manual accounts &amp; CSV/XLSX import only · No bank credentials required
+        </p>
+      </section>
+
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          { label: 'Net Worth Snapshot', value: '₹42.0 L', hint: 'Assets vs. liabilities with tabular numerals' },
+          { label: 'Envelope Precision', value: '7 × 3', hint: '7 budget categories & 3 sub-categories each on Free' },
+          { label: 'FIRE Stress Tests', value: '1,500 paths', hint: 'Inflation-aware Indian CPI Monte Carlo on Pro' },
+        ].map((stat) => (
+          <Card key={stat.label} className="p-5 space-y-1.5">
+            <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{stat.label}</div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
+              {stat.value}
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{stat.hint}</p>
+          </Card>
+        ))}
+      </section>
+
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Five ways PocketFi holds your money</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+              Track, budget, plan, understand, and learn in one calm workspace.
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/features')}>
+            Explore all features
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {FEATURE_GROUPS.map((group) => (
+            <Card key={group.id} className="p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <h3 className="text-base font-semibold">{group.title}</h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">{group.summary}</p>
+              </div>
+              <div className="space-y-3">
+                <ul className="space-y-1.5">
+                  {group.items.slice(0, 3).map((pt) => (
+                    <li key={pt} className="flex items-start gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => navigate('/features', group.id)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  Explore {group.title}
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Free Financial Calculators</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+              Run instant FIRE, SIP, EMI, and emergency fund projections without signing up.
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/tools')}>
+            View all 10
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {PUBLIC_CALC_META.slice(0, 4).map((calc) => (
+            <Card key={calc.slug} className="p-4 flex flex-col justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold">{calc.title}</h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{calc.description}</p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => navigate(`/tools/${calc.slug}`)}>
+                Open {calc.shortTitle}
+              </Button>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Start free. Upgrade when you need more.</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+              Transparent INR pricing — no hidden fees.
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/pricing')}>
+            Compare plans
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className="p-5 space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              {PLAN_SUMMARY.free.name}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums">{PLAN_SUMMARY.free.price}</div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{PLAN_SUMMARY.free.tagline}</p>
+          </Card>
+          <Card className="p-5 space-y-2 border-emerald-500/50 dark:border-emerald-600/50">
+            <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              {PLAN_SUMMARY.pro.name}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums">
+              {PLAN_SUMMARY.pro.monthly} · {PLAN_SUMMARY.pro.annual} · {PLAN_SUMMARY.pro.lifetime}
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{PLAN_SUMMARY.pro.tagline}</p>
+          </Card>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-2xl font-bold tracking-tight">Common questions</h2>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/faq')}>
+            View all FAQs
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {HOME_FAQ_TEASER.map((item) => (
+            <Card key={item.q} className="p-4 space-y-1.5">
+              <h3 className="text-sm font-semibold">{item.q}</h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">{item.a}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <Card className="p-8 text-center space-y-4 border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20">
+        <h2 className="text-2xl font-bold tracking-tight">Ready to build a calmer money system?</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto">
+          Start free with 10 accounts, 7 budget categories, and approval-gated Arthur AI proposals.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button onClick={() => navigate('/app/signup')}>Create Free Account</Button>
+          <Button variant="secondary" onClick={() => navigate('/pricing')}>
+            Compare Plans
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+export function PricingPage() {
+  const { navigate } = usePocketFi();
+  const [cycle, setCycle] = useState<BillingCycle>('annual');
+  const selectedPro = PRO_BILLING_OPTIONS.find((o) => o.id === cycle) ?? PRO_BILLING_OPTIONS[1];
+
+  return (
+    <div className="space-y-12">
+      <div className="text-center max-w-2xl mx-auto space-y-4">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Simple, transparent INR pricing</h1>
+        <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+          Start free forever. Upgrade to PocketFi Pro for unlimited accounts, budgets, goals, and 500 Arthur AI messages per month.
+        </p>
+        <div className="inline-flex rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 p-1">
+          {PRO_BILLING_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setCycle(opt.id)}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                cycle === opt.id
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs'
+                  : 'text-zinc-600 dark:text-zinc-400'
+              }`}
+            >
+              {opt.label}
+              {opt.badge ? ` (${opt.badge})` : ''}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <Card className="p-6 flex flex-col justify-between gap-6">
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-lg font-bold">{PLAN_SUMMARY.free.name}</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{PLAN_SUMMARY.free.tagline}</p>
+            </div>
+            <div>
+              <div className="text-3xl font-bold font-mono tabular-nums">{PLAN_SUMMARY.free.price}</div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Free forever · No card required</p>
+            </div>
+            <ul className="space-y-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300">
+              {[
+                'Up to 10 accounts & net worth tracking',
+                '7 budget categories · 3 sub-categories each',
+                '2 goals (earn up to 2 more)',
+                '5 statement uploads / month',
+                '10 Arthur AI messages / month',
+                '1 data export / month',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Button variant="secondary" onClick={() => navigate('/app/signup')}>
+            Start Free
+          </Button>
+        </Card>
+
+        <Card className="p-6 flex flex-col justify-between gap-6 border-emerald-500 dark:border-emerald-600 ring-1 ring-emerald-500/20">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold">PocketFi {PLAN_SUMMARY.pro.name}</h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{PLAN_SUMMARY.pro.tagline}</p>
+              </div>
+              {selectedPro.badge && (
+                <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  {selectedPro.badge}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <div className="text-3xl font-bold font-mono tabular-nums">{selectedPro.price}</div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{selectedPro.sublabel}</p>
+              <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+                <span>Monthly: {PLAN_SUMMARY.pro.monthly}</span>
+                <span>·</span>
+                <span>Annual: {PLAN_SUMMARY.pro.annual}</span>
+                <span>·</span>
+                <span>Lifetime: {PLAN_SUMMARY.pro.lifetime}</span>
+              </div>
+            </div>
+
+            <ul className="space-y-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300">
+              {[
+                'Unlimited accounts, budgets & sub-categories',
+                'Unlimited financial goals',
+                'Unlimited CSV/XLSX statement uploads & exports',
+                'Monte Carlo FIRE & investment allocation planner',
+                'Advanced health score & monthly financial review',
+                '500 Arthur AI messages / month & AI scenario planning',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Button onClick={() => navigate('/app/signup')}>Get Pro</Button>
+        </Card>
+      </div>
+
+      <section className="max-w-4xl mx-auto space-y-4">
+        <h2 className="text-xl font-bold">Feature comparison</h2>
+        <Card className="overflow-x-auto">
+          <table className="min-w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                <th className="p-3.5 font-semibold">Feature</th>
+                <th className="p-3.5 font-semibold">Free (₹0)</th>
+                <th className="p-3.5 font-semibold text-emerald-700 dark:text-emerald-400">Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PLAN_FEATURE_MATRIX.map((row) => (
+                <tr key={row.label} className="border-b border-zinc-100 dark:border-zinc-800/70 last:border-0">
+                  <td className="p-3.5 font-medium text-zinc-800 dark:text-zinc-200">{row.label}</td>
+                  <td className="p-3.5 text-zinc-500 dark:text-zinc-400">{cellLabel(row.free)}</td>
+                  <td className="p-3.5 text-zinc-700 dark:text-zinc-200">{cellLabel(row.pro)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      </section>
+
+      <section className="max-w-4xl mx-auto space-y-3">
+        <h2 className="text-xl font-bold">Billing &amp; policies</h2>
+        <Card className="p-5 space-y-2.5 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+          <p>
+            <strong className="text-zinc-900 dark:text-zinc-100">Billing options:</strong> Pro is available at ₹49/month, ₹499/year (Best value), or ₹999 lifetime one-time via Razorpay.
+          </p>
+          <p>
+            <strong className="text-zinc-900 dark:text-zinc-100">Cancellation:</strong> Cancel anytime in Settings → PocketFi Pro. Access continues until period end; lifetime plans have no renewal.{' '}
+            <button type="button" onClick={() => navigate('/cancellation-policy')} className="text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">
+              Cancellation Policy
+            </button>
+          </p>
+          <p>
+            <strong className="text-zinc-900 dark:text-zinc-100">Refunds:</strong> 7-day prorated refund for annual plan if requested; lifetime plan refundable within 7 days.{' '}
+            <button type="button" onClick={() => navigate('/refund-policy')} className="text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer">
+              Refund Policy
+            </button>
+          </p>
+        </Card>
+      </section>
+    </div>
+  );
+}
+
+export function FeaturesPage() {
+  const { navigate, route } = usePocketFi();
+
+  useEffect(() => {
+    if (route.hash) {
+      const target = document.getElementById(route.hash);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [route.hash]);
+
+  return (
+    <div className="space-y-10">
+      <div className="max-w-2xl space-y-3">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Five ways PocketFi holds your money</h1>
+        <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+          Track what comes in and goes out. Budget it. Plan ahead. Understand the whole picture. Learn as you go.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        {FEATURE_GROUPS.map((group) => (
+          <Card
+            key={group.id}
+            id={group.id}
+            className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-start scroll-mt-20"
+          >
+            <div className="md:col-span-2 space-y-2">
+              <h2 className="text-lg font-semibold">{group.title}</h2>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">{group.summary}</p>
+            </div>
+            <ul className="space-y-2">
+              {group.items.map((pt) => (
+                <li key={pt} className="flex items-start gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                  <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={() => navigate('/app/signup')}>Start Free</Button>
+        <Button variant="secondary" onClick={() => navigate('/tools')}>
+          Open Calculators
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function SecurityPage() {
+  const { navigate } = usePocketFi();
+
+  return (
+    <div className="space-y-10">
+      <div className="max-w-2xl space-y-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+          <Shield className="h-3.5 w-3.5 text-emerald-600" />
+          Privacy-first architecture
+        </div>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Security and privacy are foundational to PocketFi.</h1>
+        <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+          We design PocketFi to protect sensitive financial information at every layer — with DPDP-aligned controls, Google sign-in via Clerk, and Razorpay payment security.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {SECURITY_BLOCKS.map((block) => (
+          <Card key={block.title} className="p-6 space-y-2">
+            <div className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center text-emerald-600">
+              <Lock className="h-4 w-4" />
+            </div>
+            <h2 className="text-base font-semibold pt-1">{block.title}</h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">{block.body}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={() => navigate('/privacy')}>
+          Read Privacy Notice
+        </Button>
+        <Button variant="secondary" onClick={() => navigate('/terms')}>
+          Read Terms of Service
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function AboutPage() {
+  const { navigate } = usePocketFi();
+
+  return (
+    <div className="max-w-3xl space-y-8">
+      <div className="space-y-3">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+          PocketFi is built to make personal finance easier to understand.
+        </h1>
+        <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+          We help you bring your financial picture together, understand it, plan around it, and build better habits — without mandatory bank-credential sharing.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="p-6 space-y-2">
+          <h2 className="text-base font-semibold">The problem</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            Financial information is fragmented across bank accounts, cards, investment accounts, loans, spreadsheets, apps, and statements. PocketFi unifies the picture so you can act with clarity.
+          </p>
+        </Card>
+        <Card className="p-6 space-y-2">
+          <h2 className="text-base font-semibold">The PocketFi approach</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            Bring the financial picture together, understand it, plan around it, and build better financial habits — with structured workflows and Arthur, our approval-gated AI assistant.
+          </p>
+        </Card>
+      </div>
+
+      <Card className="p-6 space-y-4">
+        <h2 className="text-lg font-semibold">7-point product philosophy</h2>
+        <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
+          {ABOUT_PHILOSOPHY.map((item, idx) => (
+            <li key={item} className="flex items-center gap-2.5">
+              <span className="font-mono text-xs font-semibold text-emerald-600">0{idx + 1}</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="p-6 space-y-2">
+          <h2 className="text-base font-semibold">What PocketFi is</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            A personal finance management, budgeting, FIRE planning, and financial education platform built for Indian households.
+          </p>
+        </Card>
+        <Card className="p-6 space-y-2">
+          <h2 className="text-base font-semibold">What PocketFi isn&apos;t</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            PocketFi is not a bank, broker, lender, insurance provider, or regulated investment advisor. Information and scenarios are for educational and informational purposes only.
+          </p>
+        </Card>
+      </div>
+
+      <Button onClick={() => navigate('/contact')}>Get in Touch</Button>
+    </div>
+  );
+}
+
+export function ContactPage() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [category, setCategory] = useState<string>('Account');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState('');
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccess('');
+    setError('');
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedSubject = subject.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName || !EMAIL_REGEX.test(trimmedEmail) || !trimmedSubject || !trimmedMessage) {
+      setError('Please enter your name, a valid email address, a subject, and a message.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await submitPublicContact({
+        name: trimmedName,
+        email: trimmedEmail,
+        category,
+        subject: trimmedSubject,
+        message: trimmedMessage,
+      });
+      setSuccess(
+        res.reference
+          ? `${res.message || 'Thanks. Your message has been received.'} Reference: #${res.reference}`
+          : res.message || 'Thanks. Your message has been received.',
+      );
+      setName('');
+      setEmail('');
+      setCategory('Account');
+      setSubject('');
+      setMessage('');
+    } catch (err: unknown) {
+      const detail = err instanceof Error && err.message ? err.message : '';
+      setError(
+        detail
+          ? `${detail} You can also email ${PUBLIC_SUPPORT_EMAIL} directly.`
+          : `We could not submit your request right now. Please email ${PUBLIC_SUPPORT_EMAIL} instead.`,
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight">Contact Us</h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          Account, billing, technical, and DPDP privacy questions all go to one team.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+        <Card className="p-5 space-y-3">
+          <div className="h-9 w-9 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+            <Mail className="h-4 w-4" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Direct email
+            </p>
+            <a
+              href={`mailto:${PUBLIC_SUPPORT_EMAIL}`}
+              className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline break-all"
+            >
+              {PUBLIC_SUPPORT_EMAIL}
+            </a>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 pt-1">
+              Include the Google email on your PocketFi account for faster billing or privacy help.
+            </p>
+          </div>
+        </Card>
+
+        <Card className="md:col-span-2 p-6">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Full Name">
+                <Input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  autoComplete="name"
+                />
+              </Field>
+              <Field label="Email Address">
+                <Input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                />
+              </Field>
+            </div>
+            <Field label="Category">
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full h-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+              >
+                {CONTACT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Subject">
+              <Input
+                required
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="Brief summary of your question"
+              />
+            </Field>
+            <Field label="Message">
+              <Textarea
+                required
+                rows={4}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="How can we help?"
+              />
+            </Field>
+            {success && (
+              <p className="text-xs text-emerald-700 dark:text-emerald-400" role="status">
+                {success}
+              </p>
+            )}
+            {error && (
+              <p className="text-xs text-red-600 dark:text-red-400" role="alert">
+                {error}
+              </p>
+            )}
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? 'Sending…' : 'Send Message'}
+            </Button>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function FaqPage() {
+  const { navigate } = usePocketFi();
+  const [openKey, setOpenKey] = useState<string | null>('General-0');
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-8">
+      <div className="space-y-2 text-center">
+        <h1 className="text-3xl font-bold tracking-tight">Frequently Asked Questions</h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          Organized answers about accounts, budgeting, Arthur AI, Pro plans, and privacy.
+        </p>
+      </div>
+
+      <div className="space-y-8">
+        {FAQ_SECTIONS.map((section) => (
+          <section key={section.title} className="space-y-3">
+            <h2 className="text-lg font-semibold">{section.title}</h2>
+            <div className="space-y-2">
+              {section.items.map((item, idx) => {
+                const key = `${section.title}-${idx}`;
+                const panelId = `faq-panel-${section.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${idx}`;
+                const isOpen = openKey === key;
+                return (
+                  <Card key={item.q} className="overflow-hidden">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenKey(isOpen ? null : key)}
+                      className="w-full flex items-center justify-between gap-4 p-4 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    >
+                      <span className="text-sm font-semibold">{item.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div
+                        id={panelId}
+                        role="region"
+                        className="px-4 pb-4 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed border-t border-zinc-100 dark:border-zinc-800 pt-3 space-y-2"
+                      >
+                        <p>{item.a}</p>
+                        {item.link && item.linkLabel && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(item.link!)}
+                            className="text-emerald-700 dark:text-emerald-400 font-medium hover:underline cursor-pointer"
+                          >
+                            {item.linkLabel} →
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const LEGAL_META = {
+  terms: {
+    title: 'Terms of Service',
+    sections: TERMS_SECTIONS,
+  },
+  privacy: {
+    title: 'Privacy Notice (DPDP-Aligned)',
+    sections: PRIVACY_SECTIONS,
+  },
+  'refund-policy': {
+    title: 'Refund Policy',
+    sections: REFUND_SECTIONS,
+  },
+  'cancellation-policy': {
+    title: 'Cancellation Policy',
+    sections: CANCELLATION_SECTIONS,
+  },
+} as const;
+
+export function LegalPage({
+  docKey,
+}: {
+  docKey: 'terms' | 'privacy' | 'refund-policy' | 'cancellation-policy';
+}) {
+  const doc = LEGAL_META[docKey];
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="space-y-2 border-b border-zinc-200 dark:border-zinc-800 pb-5">
+        <h1 className="text-3xl font-bold tracking-tight">{doc.title}</h1>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          Last updated {LEGAL_LAST_UPDATED} · Have legal counsel review final language before production launch.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        {doc.sections.map((section) => (
+          <Card key={section.heading} className="p-5 space-y-2">
+            <h2 className="text-base font-semibold">{section.heading}</h2>
+            <div className="space-y-2">
+              {section.paragraphs.map((p, idx) => (
+                <p key={idx} className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  {p}
+                </p>
+              ))}
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function NotFoundPage() {
+  const { navigate } = usePocketFi();
+
+  return (
+    <Card className="max-w-xl mx-auto p-8 text-center space-y-4 my-10">
+      <p className="text-xs font-mono uppercase tracking-widest text-zinc-500 dark:text-zinc-400">404</p>
+      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">We couldn&apos;t find that page.</h1>
+      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+        The page you&apos;re looking for may have moved or the address may be incorrect.
+      </p>
+      <div className="flex flex-wrap justify-center gap-2 pt-2">
+        <Button onClick={() => navigate('/')}>Go to PocketFi</Button>
+        <Button variant="secondary" onClick={() => navigate('/features')}>
+          Explore Features
+        </Button>
+        <Button variant="ghost" onClick={() => navigate('/tools')}>
+          Calculators
+        </Button>
+      </div>
+    </Card>
+  );
+}

@@ -1,0 +1,879 @@
+import React, { useMemo, useState } from 'react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Edit3, Plus, Trash2 } from 'lucide-react';
+import { usePocketFi } from '../store/PocketFiContext';
+import {
+  Account,
+  AccountType,
+  AssetCategory,
+  AssetHolding,
+  AssetsTab,
+  Liability,
+  LiabilityType,
+} from '../types';
+import {
+  ASSET_CATEGORY_LABELS,
+  LIABILITY_TYPE_LABELS,
+  formatDateShort,
+  formatINR,
+  formatINRCompact,
+  formatPercent,
+} from '../utils/format';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  Input,
+  KpiCard,
+  Modal,
+  SegmentedTabs,
+  Select,
+  Textarea,
+  ViewStateGate,
+} from '../components/ui';
+
+const ALLOC_COLORS = ['#059669', '#18181b', '#0284c7', '#d97706', '#52525b', '#71717a', '#a1a1aa', '#dc2626'];
+
+export function AssetsPage() {
+  const {
+    state,
+    route,
+    navigate,
+    dataViewMode,
+    setDataViewMode,
+    upsertAsset,
+    deleteAsset,
+    upsertAccount,
+    deleteAccount,
+    upsertLiability,
+    deleteLiability,
+    pushToast,
+  } = usePocketFi();
+
+  const tab: AssetsTab =
+    route.hash === 'liabilities'
+      ? 'liabilities'
+      : route.hash === 'accounts'
+        ? 'accounts'
+        : 'assets';
+  const masked = state.profile.privacyMasked;
+
+  const [accountModal, setAccountModal] = useState<Partial<Account> | null>(null);
+  const [assetModal, setAssetModal] = useState<Partial<AssetHolding> | null>(null);
+  const [snapshotAsset, setSnapshotAsset] = useState<AssetHolding | null>(null);
+  const [liabilityModal, setLiabilityModal] = useState<Partial<Liability> | null>(null);
+  const [confirmDel, setConfirmDel] = useState<{ kind: AssetsTab; id: string; label: string } | null>(null);
+
+  const totalAssets = useMemo(() => state.assets.reduce((s, a) => s + a.currentValue, 0), [state.assets]);
+  const totalBankCash = useMemo(
+    () => state.accounts.filter((a) => a.type === 'bank' || a.type === 'wallet').reduce((s, a) => s + a.balance, 0),
+    [state.accounts]
+  );
+  const totalCardDebt = useMemo(
+    () => state.accounts.filter((a) => a.type === 'credit_card').reduce((s, a) => s + Math.abs(a.balance), 0),
+    [state.accounts]
+  );
+  const totalInvested = useMemo(() => state.assets.reduce((s, a) => s + a.investedValue, 0), [state.assets]);
+  const totalLiabilities = useMemo(() => state.liabilities.reduce((s, l) => s + l.outstandingBalance, 0), [state.liabilities]);
+  const totalMonthlyEmi = useMemo(
+    () => state.liabilities.filter((l) => l.type !== 'credit_card').reduce((s, l) => s + l.emi, 0),
+    [state.liabilities]
+  );
+
+  const allocationData = useMemo(() => {
+    const map = new Map<string, number>();
+    state.assets.forEach((a) => map.set(a.category, (map.get(a.category) ?? 0) + a.currentValue));
+    return Array.from(map.entries())
+      .map(([cat, value]) => ({ name: ASSET_CATEGORY_LABELS[cat] ?? cat, cat, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [state.assets]);
+
+  const groupedAssets = useMemo(() => {
+    const map = new Map<AssetCategory, AssetHolding[]>();
+    state.assets.forEach((a) => {
+      const list = map.get(a.category) ?? [];
+      list.push(a);
+      map.set(a.category, list);
+    });
+    return Array.from(map.entries());
+  }, [state.assets]);
+
+  return (
+    <div className="space-y-[var(--section-gap,1.5rem)]">
+      {/* Top tab bar & CTA */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <SegmentedTabs<AssetsTab>
+          tabs={[
+            { value: 'accounts', label: 'Accounts', count: state.accounts.length },
+            { value: 'assets', label: 'Assets', count: state.assets.length },
+            { value: 'liabilities', label: 'Liabilities', count: state.liabilities.length },
+          ]}
+          value={tab}
+          onChange={(val) => navigate('/app/assets', val)}
+        />
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => navigate('/app/import')}>
+            Import CSV
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              if (tab === 'accounts') setAccountModal({ type: 'bank', lastUpdated: '2026-12-31', reconciled: false });
+              else if (tab === 'assets') setAssetModal({ category: 'mutual_fund', snapshotDate: '2026-12-27' });
+              else setLiabilityModal({ type: 'home_loan', nextDueDate: '2027-01-05' });
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {tab === 'accounts' ? 'Add Account' : tab === 'assets' ? 'Add Holding' : 'Add Liability'}
+          </Button>
+        </div>
+      </div>
+
+      {/* ACCOUNTS TAB */}
+      {tab === 'accounts' && (
+        <ViewStateGate
+          mode={dataViewMode}
+          isEmpty={state.accounts.length === 0}
+          emptyTitle="No accounts added yet"
+          emptyDescription="Add bank accounts, cash/wallets, credit cards, or investment accounts manually, or import a statement."
+          emptyActionLabel="Add First Account"
+          onEmptyAction={() => setAccountModal({ type: 'bank', lastUpdated: '2026-12-31', reconciled: false })}
+          onRetry={() => setDataViewMode('ready')}
+        >
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <KpiCard label="Total Accounts" value={String(state.accounts.length)} sublabel="Linked locally" />
+              <KpiCard label="Bank & Cash Balance" value={formatINR(totalBankCash, { masked })} sublabel="Liquid accounts" />
+              <KpiCard label="Credit Card Dues" value={formatINR(totalCardDebt, { masked })} sublabel="Card balances" />
+            </div>
+
+            <Card className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-zinc-50 dark:bg-zinc-900 text-xs text-zinc-500">
+                    <tr>
+                      <th className="text-left px-4 py-3">Account</th>
+                      <th className="text-left px-4 py-3">Institution</th>
+                      <th className="text-left px-4 py-3">Type</th>
+                      <th className="text-right px-4 py-3">Balance</th>
+                      <th className="text-right px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                    {state.accounts.map((acc) => (
+                      <tr key={acc.id}>
+                        <td className="px-4 py-3">
+                          <div className="font-medium">{acc.name}</div>
+                          {acc.maskedNumber && (
+                            <div className="text-xs font-mono text-zinc-500">{acc.maskedNumber}</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{acc.institution || '—'}</td>
+                        <td className="px-4 py-3">
+                          <span className="text-xs font-mono uppercase px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700">
+                            {acc.type.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td className={`px-4 py-3 text-right font-mono tabular-nums font-medium ${acc.type === 'credit_card' && acc.balance < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>
+                          {formatINR(acc.balance, { masked })}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <Button variant="ghost" size="sm" onClick={() => setAccountModal(acc)}>
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setConfirmDel({ kind: 'accounts', id: acc.id, label: acc.name })}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        </ViewStateGate>
+      )}
+
+      {/* ASSETS TAB */}
+      {tab === 'assets' && (
+        <ViewStateGate
+          mode={dataViewMode}
+          isEmpty={state.assets.length === 0}
+          emptyTitle="No holdings recorded yet"
+          emptyDescription="Add mutual funds, direct stocks, FDs, EPF/PPF, gold, or property manually, or import a holdings CSV."
+          emptyActionLabel="Add First Holding"
+          onEmptyAction={() => setAssetModal({ category: 'mutual_fund', snapshotDate: '2026-12-27' })}
+          onRetry={() => setDataViewMode('ready')}
+        >
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <KpiCard
+                label="Total Assets"
+                value={formatINR(totalAssets, { masked })}
+                delta={formatINRCompact(totalAssets, { masked })}
+                deltaTone="positive"
+                sublabel="current market value"
+              />
+              <KpiCard
+                label="Unrealized Gain"
+                value={formatINR(totalAssets - totalInvested, { showPlus: true, masked })}
+                delta={totalInvested > 0 ? formatPercent(((totalAssets - totalInvested) / totalInvested) * 100, { showPlus: true }) : '—'}
+                deltaTone={totalAssets - totalInvested >= 0 ? 'positive' : 'negative'}
+                sublabel="vs invested cost"
+              />
+              <KpiCard
+                label="Net Worth"
+                value={formatINR(totalAssets - totalLiabilities, { masked })}
+                delta={`-${formatINRCompact(totalLiabilities, { masked })}`}
+                deltaTone="neutral"
+                sublabel="liabilities deducted"
+              />
+            </div>
+
+            {/* Allocation Chart */}
+            <Card className="p-[var(--card-pad,1.25rem)] grid grid-cols-1 md:grid-cols-5 gap-6 items-center">
+              <div className="md:col-span-2 h-[200px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={allocationData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={56}
+                      outerRadius={84}
+                      paddingAngle={2}
+                    >
+                      {allocationData.map((entry, idx) => (
+                        <Cell key={entry.cat} fill={ALLOC_COLORS[idx % ALLOC_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v: unknown) => formatINR(Number(v), { masked })} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="md:col-span-3 space-y-2.5">
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Asset Class Allocation</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                  {allocationData.map((row, idx) => {
+                    const pct = totalAssets > 0 ? (row.value / totalAssets) * 100 : 0;
+                    return (
+                      <div key={row.cat} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="h-2.5 w-2.5 rounded-sm shrink-0"
+                            style={{ backgroundColor: ALLOC_COLORS[idx % ALLOC_COLORS.length] }}
+                          />
+                          <span className="truncate text-zinc-700 dark:text-zinc-300">{row.name}</span>
+                        </span>
+                        <span className="font-mono tabular-nums text-zinc-900 dark:text-zinc-100 shrink-0">
+                          {formatPercent(pct)} · {formatINRCompact(row.value, { masked })}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
+
+            {/* Grouped Holdings */}
+            <div className="space-y-4">
+              {groupedAssets.map(([cat, items]) => {
+                const catTotal = items.reduce((s, a) => s + a.currentValue, 0);
+                return (
+                  <Card key={cat} className="overflow-hidden">
+                    <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60">
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        {ASSET_CATEGORY_LABELS[cat]} · {items.length}
+                      </span>
+                      <span className="font-mono tabular-nums text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        {formatINR(catTotal, { masked })}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                      {items.map((h) => {
+                        const gain = h.currentValue - h.investedValue;
+                        const gainPct = h.investedValue > 0 ? (gain / h.investedValue) * 100 : null;
+                        return (
+                          <div
+                            key={h.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-[var(--cell-py,0.75rem)] hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSnapshotAsset(h)}
+                              className="text-left min-w-0 cursor-pointer"
+                            >
+                              <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                {h.name}
+                              </div>
+                              <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                                {h.symbol ? `${h.symbol} · ` : ''}
+                                {h.units} units · Updated {formatDateShort(h.snapshotDate)}
+                              </div>
+                            </button>
+                            <div className="flex items-center justify-between sm:justify-end gap-4">
+                              <div className="text-left sm:text-right">
+                                <div className="font-mono tabular-nums text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                  {formatINR(h.currentValue, { masked })}
+                                </div>
+                                <div
+                                  className={`font-mono tabular-nums text-xs ${
+                                    gain >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                                  }`}
+                                >
+                                  {formatINRCompact(gain, { showPlus: true, masked })} ({formatPercent(gainPct, { showPlus: true })})
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  aria-label={`Edit ${h.name}`}
+                                  onClick={() => setAssetModal(h)}
+                                  className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${h.name}`}
+                                  onClick={() => setConfirmDel({ kind: 'assets', id: h.id, label: h.name })}
+                                  className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </ViewStateGate>
+      )}
+
+      {/* LIABILITIES TAB */}
+      {tab === 'liabilities' && (
+        <ViewStateGate
+          mode={dataViewMode}
+          isEmpty={state.liabilities.length === 0}
+          emptyTitle="Zero liabilities tracked"
+          emptyDescription="Add home loans, car loans, personal loans, or card balances to calculate true net worth."
+          emptyActionLabel="Add Liability"
+          onEmptyAction={() => setLiabilityModal({ type: 'home_loan', nextDueDate: '2027-01-05' })}
+          onRetry={() => setDataViewMode('ready')}
+        >
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <KpiCard
+                label="Total Outstanding"
+                value={formatINR(totalLiabilities, { masked })}
+                delta={`${state.liabilities.length} active`}
+                deltaTone="neutral"
+              />
+              <KpiCard
+                label="Monthly Loan EMIs"
+                value={formatINR(totalMonthlyEmi, { masked })}
+                sublabel="excludes revolving cards"
+              />
+              <KpiCard
+                label="Weighted Avg APR"
+                value={
+                  totalLiabilities > 0
+                    ? formatPercent(
+                        state.liabilities.reduce((s, l) => s + l.interestRate * l.outstandingBalance, 0) / totalLiabilities
+                      )
+                    : '—'
+                }
+                sublabel="across balances"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {state.liabilities.map((l) => {
+                const repaidPct = l.principal > 0 ? Math.max(0, Math.min(100, ((l.principal - l.outstandingBalance) / l.principal) * 100)) : 0;
+                return (
+                  <Card key={l.id} className="p-[var(--card-pad,1.25rem)] space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{l.name}</h3>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          {l.lender} · {LIABILITY_TYPE_LABELS[l.type]} · {l.interestRate}% APR
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setLiabilityModal(l)}
+                          className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDel({ kind: 'liabilities', id: l.id, label: l.name })}
+                          className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-baseline justify-between">
+                      <span className="font-mono tabular-nums text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+                        {formatINR(l.outstandingBalance, { masked })}
+                      </span>
+                      <span className="font-mono tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
+                        EMI {formatINR(l.emi, { masked })}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                        <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${repaidPct}%` }} />
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+                        <span className="font-mono tabular-nums">{Math.round(repaidPct)}% repaid</span>
+                        <span>{l.tenureMonthsRemaining} mo left · Due {formatDateShort(l.nextDueDate)}</span>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </ViewStateGate>
+      )}
+
+      {/* Holding Snapshot Modal */}
+      <Modal
+        open={Boolean(snapshotAsset)}
+        onClose={() => setSnapshotAsset(null)}
+        title={snapshotAsset?.name ?? 'Holding Snapshot'}
+        description={snapshotAsset ? `${ASSET_CATEGORY_LABELS[snapshotAsset.category]} · ${snapshotAsset.symbol ?? 'Manual Holding'}` : ''}
+      >
+        {snapshotAsset && (
+          <div className="space-y-4 text-sm">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">Current Value</div>
+                <div className="font-mono tabular-nums text-lg font-semibold">{formatINR(snapshotAsset.currentValue, { masked })}</div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">Invested Value</div>
+                <div className="font-mono tabular-nums text-lg font-semibold">{formatINR(snapshotAsset.investedValue, { masked })}</div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">Units</div>
+                <div className="font-mono tabular-nums">{snapshotAsset.units}</div>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">Avg Cost</div>
+                <div className="font-mono tabular-nums">{formatINR(snapshotAsset.avgCost, { masked })}</div>
+              </div>
+            </div>
+            {snapshotAsset.notes && (
+              <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-400">
+                {snapshotAsset.notes}
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const target = snapshotAsset;
+                  setSnapshotAsset(null);
+                  setAssetModal(target);
+                }}
+              >
+                Edit Holding
+              </Button>
+              <Button onClick={() => setSnapshotAsset(null)}>Done</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Asset Add/Edit Modal */}
+      <AssetFormModal
+        initial={assetModal}
+        onClose={() => setAssetModal(null)}
+        onSave={(asset) => {
+          upsertAsset(asset);
+          pushToast(assetModal?.id ? 'Holding updated' : 'Holding added', asset.name, 'success');
+          setAssetModal(null);
+        }}
+      />
+
+      {/* Account Add/Edit Modal */}
+      <AccountFormModal
+        initial={accountModal}
+        onClose={() => setAccountModal(null)}
+        onSave={(acc) => {
+          upsertAccount(acc);
+          pushToast(accountModal?.id ? 'Account updated' : 'Account added', acc.name, 'success');
+          setAccountModal(null);
+        }}
+      />
+
+      {/* Liability Add/Edit Modal */}
+      <LiabilityFormModal
+        initial={liabilityModal}
+        onClose={() => setLiabilityModal(null)}
+        onSave={(li) => {
+          upsertLiability(li);
+          pushToast(liabilityModal?.id ? 'Liability updated' : 'Liability added', li.name, 'success');
+          setLiabilityModal(null);
+        }}
+      />
+
+      {/* Confirm Delete */}
+      <ConfirmDialog
+        open={Boolean(confirmDel)}
+        title="Confirm deletion"
+        message={`Remove "${confirmDel?.label ?? ''}" from your local PocketFi records?`}
+        onCancel={() => setConfirmDel(null)}
+        onConfirm={() => {
+          if (!confirmDel) return;
+          if (confirmDel.kind === 'accounts') deleteAccount(confirmDel.id);
+          else if (confirmDel.kind === 'assets') deleteAsset(confirmDel.id);
+          else deleteLiability(confirmDel.id);
+          pushToast('Record deleted', confirmDel.label, 'neutral');
+        }}
+      />
+    </div>
+  );
+}
+
+function AccountFormModal({
+  initial,
+  onClose,
+  onSave,
+}: {
+  initial: Partial<Account> | null;
+  onClose: () => void;
+  onSave: (a: Account) => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [type, setType] = useState<AccountType>(initial?.type ?? 'bank');
+  const [institution, setInstitution] = useState(initial?.institution ?? '');
+  const [maskedNumber, setMaskedNumber] = useState(initial?.maskedNumber ?? '');
+  const [balance, setBalance] = useState(String(initial?.balance ?? 0));
+  const [notes, setNotes] = useState(initial?.notes ?? '');
+
+  React.useEffect(() => {
+    if (!initial) return;
+    setName(initial.name ?? '');
+    setType(initial.type ?? 'bank');
+    setInstitution(initial.institution ?? '');
+    setMaskedNumber(initial.maskedNumber ?? '');
+    setBalance(String(initial.balance ?? 0));
+    setNotes(initial.notes ?? '');
+  }, [initial]);
+
+  if (!initial) return null;
+
+  const isCard = type === 'credit_card';
+  const isBank = type === 'bank';
+  const isInvestment = type === 'investment';
+
+  return (
+    <Modal
+      open={Boolean(initial)}
+      onClose={onClose}
+      title={initial.id ? 'Edit Account' : 'Add Account'}
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!name.trim()) return;
+          onSave({
+            id: initial.id ?? `acc_${Date.now()}`,
+            name: name.trim(),
+            type,
+            institution: institution.trim() || (type === 'wallet' ? 'Cash' : '—'),
+            maskedNumber: maskedNumber.trim(),
+            balance: Number(balance) || 0,
+            lastUpdated: new Date().toISOString().slice(0, 10),
+            reconciled: Boolean(initial.reconciled),
+            notes: notes.trim() || undefined,
+          });
+        }}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Account Type">
+            <Select value={type} onChange={(e) => setType(e.target.value as AccountType)}>
+              <option value="bank">Bank Account</option>
+              <option value="wallet">Cash / Wallet</option>
+              <option value="credit_card">Credit Card</option>
+              <option value="investment">Investment (FD / RD / Chit / Demat)</option>
+            </Select>
+          </Field>
+          <Field label="Account Name">
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. ICICI Savings" required />
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {(isBank || isCard || isInvestment) && (
+            <Field label={isCard ? 'Card Issuer' : isInvestment ? 'Provider / Broker' : 'Bank Name'}>
+              <Input
+                value={institution}
+                onChange={(e) => setInstitution(e.target.value)}
+                placeholder={isCard ? 'e.g. HDFC / ICICI' : isInvestment ? 'e.g. CUB / Post Office / Zerodha' : 'e.g. ICICI Bank'}
+              />
+            </Field>
+          )}
+          {(isBank || isCard) && (
+            <Field label={isCard ? 'Last 4 Digits' : 'Masked Account No.'}>
+              <Input
+                value={maskedNumber}
+                onChange={(e) => setMaskedNumber(e.target.value)}
+                placeholder="XXXX1234"
+                className="font-mono"
+              />
+            </Field>
+          )}
+        </div>
+
+        <Field label={isCard ? 'Outstanding Balance / Due (₹)' : isInvestment ? 'Current Value (₹)' : 'Opening / Current Balance (₹)'}>
+          <Input
+            type="number"
+            step="0.01"
+            value={balance}
+            onChange={(e) => setBalance(e.target.value)}
+            className="font-mono tabular-nums"
+            required
+          />
+        </Field>
+
+        <Field label="Notes (optional)">
+          <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional details..." />
+        </Field>
+
+        <div className="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit">Save Account</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function AssetFormModal({
+  initial,
+  onClose,
+  onSave,
+}: {
+  initial: Partial<AssetHolding> | null;
+  onClose: () => void;
+  onSave: (a: AssetHolding) => void;
+}) {
+  const { state } = usePocketFi();
+  const [name, setName] = useState(initial?.name ?? '');
+  const [category, setCategory] = useState<AssetCategory>(initial?.category ?? 'mutual_fund');
+  const [accountId, setAccountId] = useState(initial?.accountId ?? state.accounts[0]?.id ?? 'acc_zerodha');
+  const [units, setUnits] = useState(String(initial?.units ?? 1));
+  const [invested, setInvested] = useState(String(initial?.investedValue ?? ''));
+  const [current, setCurrent] = useState(String(initial?.currentValue ?? ''));
+  const [notes, setNotes] = useState(initial?.notes ?? '');
+
+  React.useEffect(() => {
+    if (!initial) return;
+    setName(initial.name ?? '');
+    setCategory(initial.category ?? 'mutual_fund');
+    setAccountId(initial.accountId ?? state.accounts[0]?.id ?? 'acc_zerodha');
+    setUnits(String(initial.units ?? 1));
+    setInvested(initial.investedValue ? String(initial.investedValue) : '');
+    setCurrent(initial.currentValue ? String(initial.currentValue) : '');
+    setNotes(initial.notes ?? '');
+  }, [initial, state.accounts]);
+
+  return (
+    <Modal open={Boolean(initial)} onClose={onClose} title={initial?.id ? 'Edit Holding' : 'Add Holding'}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const u = Math.max(0.01, Number(units) || 1);
+          const inv = Math.max(0, Number(invested) || 0);
+          const cur = Math.max(0, Number(current) || 0);
+          if (!name.trim()) return;
+          onSave({
+            id: initial?.id ?? `as_${Date.now()}`,
+            name: name.trim(),
+            symbol: initial?.symbol,
+            category,
+            accountId,
+            units: u,
+            avgCost: u > 0 ? Math.round((inv / u) * 100) / 100 : 0,
+            investedValue: inv,
+            currentValue: cur,
+            snapshotDate: '2026-12-27',
+            notes: notes.trim() || undefined,
+          });
+        }}
+      >
+        <Field label="Holding Name">
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. UTI Nifty 50 Index Direct" required />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Category">
+            <Select value={category} onChange={(e) => setCategory(e.target.value as AssetCategory)}>
+              {Object.entries(ASSET_CATEGORY_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Units">
+            <Input type="number" step="0.01" value={units} onChange={(e) => setUnits(e.target.value)} className="font-mono tabular-nums" />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Invested Value (₹)">
+            <Input type="number" value={invested} onChange={(e) => setInvested(e.target.value)} className="font-mono tabular-nums" required />
+          </Field>
+          <Field label="Current Value (₹)">
+            <Input type="number" value={current} onChange={(e) => setCurrent(e.target.value)} className="font-mono tabular-nums" required />
+          </Field>
+        </div>
+        <Field label="Account">
+          <Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            {state.accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Notes (optional)">
+          <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </Field>
+        <div className="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit">Save Holding</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function LiabilityFormModal({
+  initial,
+  onClose,
+  onSave,
+}: {
+  initial: Partial<Liability> | null;
+  onClose: () => void;
+  onSave: (l: Liability) => void;
+}) {
+  const [name, setName] = useState('');
+  const [lender, setLender] = useState('');
+  const [type, setType] = useState<LiabilityType>('home_loan');
+  const [principal, setPrincipal] = useState('');
+  const [balance, setBalance] = useState('');
+  const [rate, setRate] = useState('8.5');
+  const [emi, setEmi] = useState('');
+  const [tenure, setTenure] = useState('120');
+
+  React.useEffect(() => {
+    if (!initial) return;
+    setName(initial.name ?? '');
+    setLender(initial.lender ?? '');
+    setType(initial.type ?? 'home_loan');
+    setPrincipal(initial.principal ? String(initial.principal) : '');
+    setBalance(initial.outstandingBalance ? String(initial.outstandingBalance) : '');
+    setRate(String(initial.interestRate ?? 8.5));
+    setEmi(initial.emi ? String(initial.emi) : '');
+    setTenure(String(initial.tenureMonthsRemaining ?? 120));
+  }, [initial]);
+
+  return (
+    <Modal open={Boolean(initial)} onClose={onClose} title={initial?.id ? 'Edit Liability' : 'Add Liability'}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!name.trim()) return;
+          onSave({
+            id: initial?.id ?? `li_${Date.now()}`,
+            name: name.trim(),
+            lender: lender.trim() || 'Bank',
+            type,
+            principal: Number(principal) || Number(balance) || 0,
+            outstandingBalance: Number(balance) || 0,
+            interestRate: Number(rate) || 0,
+            emi: Number(emi) || 0,
+            tenureMonthsRemaining: Math.max(1, Number(tenure) || 1),
+            nextDueDate: initial?.nextDueDate ?? '2027-01-05',
+          });
+        }}
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Name">
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. HDFC Home Loan" required />
+          </Field>
+          <Field label="Lender">
+            <Input value={lender} onChange={(e) => setLender(e.target.value)} placeholder="e.g. HDFC Bank" />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Type">
+            <Select value={type} onChange={(e) => setType(e.target.value as LiabilityType)}>
+              {Object.entries(LIABILITY_TYPE_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Interest Rate (% APR)">
+            <Input type="number" step="0.05" value={rate} onChange={(e) => setRate(e.target.value)} className="font-mono tabular-nums" />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Original Principal (₹)">
+            <Input type="number" value={principal} onChange={(e) => setPrincipal(e.target.value)} className="font-mono tabular-nums" />
+          </Field>
+          <Field label="Outstanding Balance (₹)">
+            <Input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} className="font-mono tabular-nums" required />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Monthly EMI (₹)">
+            <Input type="number" value={emi} onChange={(e) => setEmi(e.target.value)} className="font-mono tabular-nums" />
+          </Field>
+          <Field label="Remaining Tenure (months)">
+            <Input type="number" value={tenure} onChange={(e) => setTenure(e.target.value)} className="font-mono tabular-nums" />
+          </Field>
+        </div>
+        <div className="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit">Save Liability</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
