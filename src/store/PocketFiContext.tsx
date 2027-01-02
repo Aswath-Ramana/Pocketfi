@@ -229,13 +229,21 @@ const UI_PREFS_KEY = 'pocketfi_ui_prefs_v1';
 function loadUiPrefs(): Pick<PocketFiState, 'theme' | 'density' | 'textSize'> & { privacyMasked: boolean } {
   try {
     const raw = localStorage.getItem(UI_PREFS_KEY);
-    if (!raw) return { theme: 'dark', density: 'cozy', textSize: 'normal', privacyMasked: false };
+    const explicitPrivacy = localStorage.getItem('pf_privacy_mode');
+    if (!raw) {
+      return {
+        theme: 'dark',
+        density: 'cozy',
+        textSize: 'normal',
+        privacyMasked: explicitPrivacy === 'true',
+      };
+    }
     const p = JSON.parse(raw);
     return {
       theme: p.theme ?? 'dark',
       density: p.density ?? 'cozy',
       textSize: p.textSize ?? 'normal',
-      privacyMasked: Boolean(p.privacyMasked),
+      privacyMasked: explicitPrivacy !== null ? explicitPrivacy === 'true' : Boolean(p.privacyMasked),
     };
   } catch {
     return { theme: 'dark', density: 'cozy', textSize: 'normal', privacyMasked: false };
@@ -485,11 +493,15 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.setAttribute('data-text-size', state.textSize);
   }, [state.textSize]);
 
-  // Sync hash routing
+  // Sync hash routing (also listen to popstate to prevent Back-navigation lag/flash)
   useEffect(() => {
     const onHash = () => setRoute(parseLocationHash());
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('popstate', onHash);
+    };
   }, []);
 
   // Global Cmd/Ctrl + K shortcut
@@ -509,7 +521,7 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
 
   const navigate = useCallback((path: RoutePath, hash = '') => {
     const nextHash = hash
-      ? path === '/app/assets'
+      ? path === '/app/assets' || path === '/app/admin' || path === '/app/settings'
         ? `#${path}?tab=${encodeURIComponent(hash)}`
         : `#${path}#${hash}`
       : `#${path}`;
@@ -585,7 +597,15 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
   );
 
   const togglePrivacyMask = useCallback(() => {
-    setState((s) => ({ ...s, profile: { ...s.profile, privacyMasked: !s.profile.privacyMasked } }));
+    setState((s) => {
+      const next = !s.profile.privacyMasked;
+      try {
+        window.localStorage.setItem('pf_privacy_mode', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return { ...s, profile: { ...s.profile, privacyMasked: next } };
+    });
   }, []);
 
   const upsertAccount = useCallback(

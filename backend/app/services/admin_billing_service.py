@@ -22,9 +22,29 @@ from app.services.billing_pricing_service import start_wealth_trial, user_pricin
 
 PAYU_FEE_RATE = 0.02
 GROQ_COST_PER_1M_TOKENS_INR = 35.0
+# Per-model (prompt_inr_per_1m, completion_inr_per_1m) approximate rates (USD * ~84 INR)
+MODEL_TOKEN_RATES_INR_PER_1M: dict[str, tuple[float, float]] = {
+    "openai/gpt-oss-120b": (12.6, 50.4),
+    "openai/gpt-oss-20b": (8.4, 33.6),
+    "llama-3.3-70b-versatile": (49.56, 66.36),
+    "llama-3.1-8b-instant": (4.2, 6.72),
+    "gemini-2.0-flash": (8.4, 33.6),
+    "gemini-2.5-flash": (12.6, 50.4),
+}
 
 
-def estimate_token_cost_inr(total_tokens: int) -> float:
+def estimate_token_cost_inr(
+    total_tokens: int,
+    *,
+    model: str | None = None,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+) -> float:
+    m = (model or "").strip().lower()
+    if m in MODEL_TOKEN_RATES_INR_PER_1M and (prompt_tokens or completion_tokens):
+        in_rate, out_rate = MODEL_TOKEN_RATES_INR_PER_1M[m]
+        cost = (prompt_tokens / 1_000_000) * in_rate + (completion_tokens / 1_000_000) * out_rate
+        return round(cost, 4)
     return round((total_tokens / 1_000_000) * GROQ_COST_PER_1M_TOKENS_INR, 4)
 
 
@@ -36,16 +56,31 @@ def log_ai_usage(
     model: str | None,
     prompt_tokens: int,
     completion_tokens: int,
+    provider: str | None = "groq",
+    latency_ms: int = 0,
+    status: str = "ok",
+    error_code: str | None = None,
 ) -> AIUsageLog:
-    total = prompt_tokens + completion_tokens
+    pt = max(0, int(prompt_tokens or 0))
+    ct = max(0, int(completion_tokens or 0))
+    total = pt + ct
     row = AIUsageLog(
         user_id=user_id,
         scope=scope,
+        provider=(provider or "groq").lower(),
         model=model,
-        prompt_tokens=prompt_tokens,
-        completion_tokens=completion_tokens,
+        prompt_tokens=pt,
+        completion_tokens=ct,
         total_tokens=total,
-        estimated_cost_inr=estimate_token_cost_inr(total),
+        estimated_cost_inr=estimate_token_cost_inr(
+            total,
+            model=model,
+            prompt_tokens=pt,
+            completion_tokens=ct,
+        ),
+        latency_ms=max(0, int(latency_ms or 0)),
+        status=status or "ok",
+        error_code=error_code,
     )
     db.add(row)
     db.commit()
@@ -78,18 +113,25 @@ def build_company_overview(db: Session) -> dict[str, Any]:
         plan_revenue[payment.plan_id] = plan_revenue.get(payment.plan_id, 0.0) + _float(payment.amount_inr)
 
     premium_users = db.query(UserEntitlement).filter(UserEntitlement.premium == True).count()  # noqa: E712
-    wealth_profiles = db.query(Profile).filter(Profile.plan_tier == "wealth").count()
-    free_users = db.query(Profile).filter(Profile.plan_tier != "wealth").count()
+    pro_profiles = db.query(Profile).filter(Profile.plan_tier.in_(["pro", "wealth"])).count()
+    free_users = db.query(Profile).filter(~Profile.plan_tier.in_(["pro", "wealth"])).count()
     founder_members = db.query(Profile).filter(Profile.founder_member == True).count()  # noqa: E712
-    active_subs = db.query(UserSubscription).filter(UserSubscription.status == "active", UserSubscription.plan_tier == "wealth").count()
+    active_subs = db.query(UserSubscription).filter(
+        UserSubscription.status == "active",
+        UserSubscription.plan_tier.in_(["pro", "wealth"]),
+    ).count()
 
     mrr_estimate = 0.0
-    for sub in db.query(UserSubscription).filter(UserSubscription.status == "active", UserSubscription.plan_tier == "wealth").all():
-        plan = get_plan_by_id(f"wealth_{sub.billing_cycle}") if sub.billing_cycle and not str(sub.billing_cycle).startswith("founder") else None
-        if not plan and sub.billing_cycle == "annual":
-            plan = get_plan_by_id("wealth_annual")
-        if not plan and sub.billing_cycle == "monthly":
-            plan = get_plan_by_id("wealth_monthly")
+    for sub in db.query(UserSubscription).filter(
+        UserSubscription.status == "active",
+        UserSubscription.plan_tier.in_(["pro", "wealth"]),
+    ).all():
+        cycle = (sub.billing_cycle or "").lower()
+        plan = get_plan_by_id(f"pro_{cycle}") or get_plan_by_id(f"wealth_{cycle}") if cycle and not cycle.startswith("founder") else None
+        if not plan and cycle == "annual":
+            plan = get_plan_by_id("pro_annual") or get_plan_by_id("wealth_annual")
+        if not plan and cycle == "monthly":
+            plan = get_plan_by_id("pro_monthly") or get_plan_by_id("wealth_monthly")
         if plan and plan.get("cycle") == "monthly":
             mrr_estimate += float(plan["price_inr"])
         elif plan and plan.get("cycle") == "quarterly":
@@ -98,7 +140,7 @@ def build_company_overview(db: Session) -> dict[str, Any]:
             mrr_estimate += float(plan["price_inr"]) / 6
         elif plan and plan.get("cycle") == "annual":
             mrr_estimate += float(plan["price_inr"]) / 12
-        elif sub.billing_cycle == "lifetime":
+        elif cycle == "lifetime":
             mrr_estimate += 0
 
     ai_logs = db.query(AIUsageLog).all()
@@ -138,7 +180,7 @@ def build_company_overview(db: Session) -> dict[str, Any]:
         },
         "users": {
             "total": db.query(Profile).count(),
-            "premium": max(premium_users, wealth_profiles),
+            "premium": max(premium_users, pro_profiles),
             "free": free_users,
             "founder_members": founder_members,
             "active_subscriptions": active_subs,
@@ -188,6 +230,9 @@ def list_admin_payments(db: Session, limit: int = 100) -> list[dict[str, Any]]:
 
 
 def list_admin_user_billing(db: Session) -> list[dict[str, Any]]:
+    import json
+    from app.core.admin_auth import normalize_plan_id, normalize_plan_label
+
     profiles = db.query(Profile).order_by(Profile.created_at.desc()).all()
     subs = {s.user_id: s for s in db.query(UserSubscription).all()}
     entitlements = {e.user_id: e for e in db.query(UserEntitlement).all()}
@@ -205,13 +250,38 @@ def list_admin_user_billing(db: Session) -> list[dict[str, Any]]:
         sub = subs.get(profile.user_id)
         ent = entitlements.get(profile.user_id)
         tier = get_plan_tier(db, profile.user_id)
+        norm_plan_id = normalize_plan_id(
+            ent.plan_code if ent else None,
+            billing_cycle=sub.billing_cycle if sub else None,
+            tier=tier,
+        )
+        norm_label = normalize_plan_label(
+            ent.plan_code if ent else None,
+            billing_cycle=sub.billing_cycle if sub else None,
+            tier=tier,
+        )
+        beta_flags = {}
+        if profile.beta_flags:
+            try:
+                beta_flags = json.loads(profile.beta_flags)
+            except (ValueError, TypeError):
+                beta_flags = {}
+
         result.append(
             {
                 "user_id": profile.user_id,
                 "name": profile.name,
                 "email": profile.email,
-                "plan_tier": tier,
+                "status": profile.status or "active",
+                "plan_id": norm_plan_id,
+                "plan_label": norm_label,
+                "plan_tier": "pro" if tier in ("pro", "wealth") else "free",
+                "billing_cycle": sub.billing_cycle if sub else None,
+                "current_period_end": sub.current_period_end.isoformat() if sub and sub.current_period_end else None,
                 "founder_member": bool(profile.founder_member),
+                "beta_flags": beta_flags,
+                "created_at": profile.created_at.isoformat() if profile.created_at else None,
+                "last_active_at": profile.last_active_at.isoformat() if profile.last_active_at else None,
                 "subscription": {
                     "status": sub.status if sub else "none",
                     "billing_cycle": sub.billing_cycle if sub else None,
@@ -219,8 +289,8 @@ def list_admin_user_billing(db: Session) -> list[dict[str, Any]]:
                     "current_period_end": sub.current_period_end.isoformat() if sub and sub.current_period_end else None,
                 },
                 "entitlement": {
-                    "premium": bool(ent.premium) if ent else tier == "wealth",
-                    "plan_code": ent.plan_code if ent else None,
+                    "premium": bool(ent.premium) if ent else tier in ("pro", "wealth"),
+                    "plan_code": norm_plan_id,
                     "premium_until": ent.premium_until.isoformat() if ent and ent.premium_until else None,
                     "lifetime": bool(ent.lifetime) if ent else False,
                 },
@@ -239,13 +309,17 @@ def admin_update_user_plan(
     action: str,
     plan_id: str | None = None,
     admin_user_id: str,
+    admin_email: str | None = None,
     note: str | None = None,
 ) -> dict[str, Any]:
+    from app.core.admin_auth import record_admin_audit
+
     profile = db.query(Profile).filter(Profile.user_id == target_user_id).first()
     if not profile:
         raise ValueError("User not found")
 
-    if action == "revoke_wealth" or action == "set_free":
+    prev_tier = profile.plan_tier
+    if action in ("revoke_wealth", "set_free", "revoke_to_free") or (action == "set_plan" and (plan_id or "free") == "free"):
         sub = db.query(UserSubscription).filter(UserSubscription.user_id == target_user_id).first()
         ent = db.query(UserEntitlement).filter(UserEntitlement.user_id == target_user_id).first()
         profile.plan_tier = "free"
@@ -262,15 +336,19 @@ def admin_update_user_plan(
             ent.lifetime = False
             ent.plan_code = "free"
         message = "User moved to Free plan."
-    elif action == "grant_wealth":
-        plan = get_plan_by_id(plan_id or "pro_annual")
+        new_plan = "free"
+    elif action in ("grant_wealth", "set_plan"):
+        target_plan_id = plan_id or "pro_annual"
+        plan = get_plan_by_id(target_plan_id)
         if not plan:
-            raise ValueError("Unknown plan")
+            raise ValueError(f"Unknown plan: {target_plan_id}")
         activate_subscription_from_plan(db, target_user_id, plan, founder=plan["id"].startswith("founder_"), provider="admin")
         message = f"Granted {plan['name']} ({plan.get('cycle') or 'custom'})."
-    elif action == "grant_trial":
+        new_plan = plan["id"]
+    elif action in ("grant_trial", "grant_pro_trial"):
         start_wealth_trial(db, target_user_id)
         message = "Granted 7-day Pro trial."
+        new_plan = "pro_trial"
     else:
         raise ValueError("Unsupported action")
 
@@ -278,8 +356,16 @@ def admin_update_user_plan(
         SystemLog(
             user_id=admin_user_id,
             action="ADMIN_PLAN_UPDATE",
-            details=f"target={target_user_id} action={action} plan_id={plan_id} note={note or ''}",
+            details=f"target={target_user_id} action={action} plan_id={new_plan} note={note or ''}",
         )
+    )
+    record_admin_audit(
+        db,
+        admin_user={"user_id": admin_user_id, "email": admin_email},
+        action="USER_PLAN_UPDATE",
+        target_type="user",
+        target_id=target_user_id,
+        diff_note={"from_tier": prev_tier, "to_plan": new_plan, "action": action, "note": note or ""},
     )
     db.commit()
     return {

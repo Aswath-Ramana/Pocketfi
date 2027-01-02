@@ -53,6 +53,7 @@ ERASURE_DELETE_ORDER: tuple[str, ...] = (
     "user_learning_progress",
     "support_tickets",
     "system_logs",
+    "user_notification_preferences",
     "profiles",
 )
 

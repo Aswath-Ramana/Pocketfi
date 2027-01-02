@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.password import hash_password, verify_password
 from app.core.security import get_current_user
 from app.models.user import Profile
 from app.schemas.user import OnboardingStateUpdate, ProfileResponse, ProfileUpdate
@@ -51,6 +53,62 @@ def logout_user(
         revoke_profile_sessions(db, profile, reason="logout")
     clear_session_cookie(response)
     return {"status": "logged_out", "message": "Signed out successfully."}
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+    confirm_password: str
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="User profile not found.")
+    if not profile.password_hash:
+        raise HTTPException(
+            status_code=400,
+            detail="Your account uses SSO sign-in and does not have a local password set.",
+        )
+    if not verify_password(payload.current_password, profile.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
+    if len(payload.new_password or "") < 8:
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters.")
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(status_code=400, detail="New passwords do not match.")
+
+    profile.password_hash = hash_password(payload.new_password)
+    profile.token_version = int(profile.token_version or 1) + 1
+    db.commit()
+    db.refresh(profile)
+
+    fresh_token = issue_fresh_access_token_for_profile(db, profile)
+    set_session_cookie(response, fresh_token)
+    return {
+        "status": "ok",
+        "message": "Password updated and other sessions signed out.",
+        "access_token": fresh_token,
+        "token_version": int(profile.token_version or 1),
+    }
+
+
+@router.post("/logout-all")
+def logout_all_devices(
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = db.query(Profile).filter(Profile.user_id == current_user["user_id"]).first()
+    if profile:
+        revoke_profile_sessions(db, profile, reason="logout_all")
+    clear_session_cookie(response)
+    return {"status": "logged_out_all", "message": "Signed out from all devices."}
 
 
 @router.get("/privacy")

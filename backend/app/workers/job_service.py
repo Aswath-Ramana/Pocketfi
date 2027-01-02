@@ -389,6 +389,14 @@ def run_scheduled_maintenance(db: Session) -> None:
     except Exception as reminder_err:
         logger.debug("Daily reminder batch skipped: %s", reminder_err)
     try:
+        from app.services.reminder_digest_service import run_daily_reminders, run_weekly_wealth_digest
+
+        run_daily_reminders(db)
+        if datetime.now(timezone.utc).weekday() == 6 and datetime.now(timezone.utc).hour == 3:
+            run_weekly_wealth_digest(db)
+    except Exception as digest_err:
+        logger.debug("Opt-in reminder/digest batch skipped: %s", digest_err)
+    try:
         from app.services.privacy_service import apply_retention
 
         apply_retention(db)

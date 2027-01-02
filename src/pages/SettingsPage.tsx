@@ -13,6 +13,7 @@ import {
 } from '../types';
 import { formatDateShort, formatINR, formatPlanLabel, todayISO } from '../utils/format';
 import { authApi } from '../services/api/authApi';
+import { logoutSession } from '../services/session';
 import {
   Button,
   Card,
@@ -32,14 +33,19 @@ import {
   fetchBillingStatus,
   reactivateBillingSubscription,
 } from '../services/billing';
-import { apiRequest } from '../services/api/client';
+import { API_V1_BASE, apiRequest } from '../services/api/client';
 import { PrivacyPreferencesDTO } from '../services/api/contracts';
+import { SecurityCards } from '../components/settings/SecurityCards';
+import { NotificationsTab } from '../components/settings/NotificationsTab';
+import { IntegrationsMcpCard } from '../components/settings/IntegrationsMcpCard';
+import { PwaInstallCard } from '../components/settings/PwaInstallCard';
 
-type LocalSettingsTab = SettingsTab | 'integrations';
+type LocalSettingsTab = SettingsTab | 'integrations' | 'notifications';
 
 const SETTINGS_TABS: { id: LocalSettingsTab; label: string }[] = [
-  { id: 'profile', label: 'Profile' },
-  { id: 'privacy', label: 'Privacy & Consent' },
+  { id: 'profile', label: 'Profile & Security' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'privacy', label: 'Privacy & Data' },
   { id: 'pro', label: 'PocketFi Pro' },
   { id: 'appearance', label: 'Theme & Appearance' },
   { id: 'recurring', label: 'Recurring Entries' },
@@ -48,9 +54,12 @@ const SETTINGS_TABS: { id: LocalSettingsTab; label: string }[] = [
   { id: 'integrations', label: 'Integrations (MCP)' },
 ];
 
+const VALID_SETTINGS_TABS = new Set<string>(SETTINGS_TABS.map((t) => t.id));
+
 export function SettingsPage() {
   const {
     state,
+    route,
     navigate,
     entitlements,
     setTheme,
@@ -68,10 +77,19 @@ export function SettingsPage() {
     pushToast,
   } = usePocketFi();
 
-  const [tab, setTab] = useState<LocalSettingsTab>('profile');
+  // Deep-linkable tab synced with #/app/settings?tab=...
+  const rawRouteTab = route.hash === 'billing' ? 'pro' : route.hash;
+  const tab: LocalSettingsTab = VALID_SETTINGS_TABS.has(rawRouteTab)
+    ? (rawRouteTab as LocalSettingsTab)
+    : 'profile';
+  const setTab = (next: LocalSettingsTab) => navigate('/app/settings', next);
   const [proSubTab, setProSubTab] = useState<'overview' | 'subscription' | 'change_plan' | 'plans_promo'>('overview');
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
+  const [resetDataModalOpen, setResetDataModalOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetSecret, setResetSecret] = useState('');
+  const [resettingData, setResettingData] = useState(false);
 
   const [recModal, setRecModal] = useState<Partial<RecurringEntry> | null>(null);
   const [catModal, setCatModal] = useState<Partial<CategoryDef> | null>(null);
@@ -194,6 +212,7 @@ export function SettingsPage() {
       <div className="flex-1 w-full min-w-0 max-w-3xl space-y-4">
         {/* 1. PROFILE */}
         {tab === 'profile' && (
+          <>
           <Card className="p-5 sm:p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -244,36 +263,26 @@ export function SettingsPage() {
               </Field>
             </div>
 
-            <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-3">
-              <h3 className="text-sm font-semibold">Notifications</h3>
-              {(
-                [
-                  { key: 'budgetAlerts', label: 'Budget envelope overspend alerts' },
-                  { key: 'billReminders', label: 'Recurring bill & EMI due reminders' },
-                  { key: 'weeklyDigest', label: 'Weekly cash-flow summary digest' },
-                  { key: 'fireCheckIn', label: 'Monthly FIRE progress check-in' },
-                ] as const
-              ).map((item) => (
-                <label key={item.key} className="flex items-center justify-between gap-4 text-sm cursor-pointer">
-                  <span className="text-zinc-700 dark:text-zinc-300">{item.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={state.profile.notifications[item.key]}
-                    onChange={(e) =>
-                      updateProfile({
-                        notifications: {
-                          ...state.profile.notifications,
-                          [item.key]: e.target.checked,
-                        },
-                      })
-                    }
-                    className="h-4 w-4 accent-emerald-600"
-                  />
-                </label>
-              ))}
+            <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+              <Button size="sm" variant="secondary" onClick={() => setTab('notifications')}>
+                Manage Notification & Reminder Preferences →
+              </Button>
             </div>
           </Card>
+          <div className="mt-4">
+            <SecurityCards
+              pushToast={pushToast}
+              onLogoutAllComplete={async () => {
+                await logoutSession();
+                navigate('/app/login');
+              }}
+            />
+          </div>
+          </>
         )}
+
+        {/* 1B. NOTIFICATIONS & REMINDERS */}
+        {tab === 'notifications' && <NotificationsTab pushToast={pushToast} />}
 
         {/* 2. PRIVACY & CONSENT */}
         {tab === 'privacy' && (
@@ -394,6 +403,28 @@ export function SettingsPage() {
                   <Download className="h-4 w-4" />
                   Export DPDP JSON Backup
                 </Button>
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      const res = await fetch(`${API_V1_BASE}/privacy/export-csv`, { credentials: 'include' });
+                      if (!res.ok) throw new Error('Export failed');
+                      const blob = await res.blob();
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `pocketfi_csv_${new Date().toISOString().slice(0, 10)}.zip`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      pushToast('CSV ZIP exported', 'Sanitized CSV backup downloaded.', 'success');
+                    } catch {
+                      pushToast('Export failed', 'Could not generate CSV archive.', 'error');
+                    }
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  Export CSVs (ZIP)
+                </Button>
                 {state.profile.role === 'admin' && (
                   <Button variant="secondary" onClick={() => setConfirmReset(true)}>
                     <RotateCcw className="h-4 w-4" />
@@ -401,6 +432,25 @@ export function SettingsPage() {
                   </Button>
                 )}
               </div>
+            </Card>
+
+            <Card className="p-5 sm:p-6 border-amber-300 dark:border-amber-700/60 bg-amber-50/40 dark:bg-amber-950/20 space-y-3">
+              <h3 className="text-sm font-semibold text-amber-800 dark:text-amber-300">Reset Financial Data (Keep Account)</h3>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                Clears all accounts, transactions, holdings, liabilities, budgets, goals, and imports while preserving your login, Pro subscription, and preferences.
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setResetConfirmText('');
+                  setResetSecret('');
+                  setResetDataModalOpen(true);
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset Financial Data
+              </Button>
             </Card>
 
             <Card className="p-5 sm:p-6 border-red-200 dark:border-red-900/60 space-y-3">
@@ -594,6 +644,7 @@ export function SettingsPage() {
 
         {/* 4. THEME & APPEARANCE */}
         {tab === 'appearance' && (
+          <>
           <Card className="p-5 sm:p-6 space-y-6">
             <div>
               <h2 className="text-base font-semibold">Theme & Appearance</h2>
@@ -646,6 +697,10 @@ export function SettingsPage() {
               </div>
             </div>
           </Card>
+          <div className="mt-4">
+            <PwaInstallCard pushToast={pushToast} />
+          </div>
+          </>
         )}
 
         {/* 5. RECURRING ENTRIES (with Sub-Category) */}
@@ -911,7 +966,12 @@ export function SettingsPage() {
         )}
 
         {/* 8. INTEGRATIONS / MCP API KEYS */}
-        {tab === 'integrations' && <IntegrationsPanel pushToast={pushToast} />}
+        {tab === 'integrations' && (
+          <div className="space-y-4">
+            <IntegrationsMcpCard pushToast={pushToast} />
+            <IntegrationsPanel pushToast={pushToast} />
+          </div>
+        )}
       </div>
 
       {/* Confirm dialogs */}
@@ -931,6 +991,70 @@ export function SettingsPage() {
         onCancel={() => setConfirmErase(false)}
         onConfirm={eraseAllUserData}
       />
+
+      <Modal
+        open={resetDataModalOpen}
+        title="Reset Financial Data"
+        onClose={() => setResetDataModalOpen(false)}
+      >
+        <form
+          className="space-y-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (resetConfirmText.trim() !== 'RESET') {
+              pushToast('Confirmation required', 'Please type RESET exactly to proceed.', 'error');
+              return;
+            }
+            setResettingData(true);
+            try {
+              const isPin = /^\d{4}$/.test(resetSecret.trim());
+              await apiRequest('/privacy/reset-data', {
+                method: 'POST',
+                body: {
+                  confirmation: 'RESET',
+                  password: !isPin && resetSecret ? resetSecret : undefined,
+                  pin: isPin ? resetSecret.trim() : undefined,
+                },
+              });
+              setResetDataModalOpen(false);
+              pushToast('Financial data reset', 'Your account, subscription, and preferences are preserved.', 'success');
+            } catch (err) {
+              pushToast('Reset failed', err instanceof Error ? err.message : 'Unable to reset financial data.', 'error');
+            } finally {
+              setResettingData(false);
+            }
+          }}
+        >
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            This clears all accounts, transactions, holdings, liabilities, budgets, goals, and imports.
+            Your login, Pro subscription, and preferences will remain intact.
+          </p>
+          <Field label='Type "RESET" to confirm'>
+            <Input
+              value={resetConfirmText}
+              onChange={(e) => setResetConfirmText(e.target.value)}
+              placeholder="RESET"
+              required
+            />
+          </Field>
+          <Field label="Current Password or 4-Digit PIN (if configured)">
+            <Input
+              type="password"
+              value={resetSecret}
+              onChange={(e) => setResetSecret(e.target.value)}
+              placeholder="Enter password or 4-digit PIN"
+            />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setResetDataModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" disabled={resettingData || resetConfirmText.trim() !== 'RESET'}>
+              {resettingData ? 'Resetting...' : 'Reset Financial Data'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Recurring Modal */}
       <RecurringModal
