@@ -127,21 +127,36 @@ def sso_login_user(response: Response, payload: Dict[str, Any] = Body(...), db: 
         }
 
     if not profile:
-        user_id = f"user_{secrets.randbelow(90000000) + 10000000}"
-        profile = Profile(
-            user_id=user_id,
+        display_name = user_name or clean_email.split("@")[0]
+        _, otp_code = _upsert_otp_record(
+            db,
             email=clean_email,
-            name=user_name or clean_email.split("@")[0],
-            type="personal",
-            currency="INR",
-            is_admin=is_admin_email(clean_email),
-            status="active",
-            monthly_take_home=None,
+            username=display_name,
             password_hash=hash_password(secrets.token_urlsafe(32)),
+            purpose="signup",
         )
-        db.add(profile)
         db.commit()
-        db.refresh(profile)
+
+        verify_subject = f"PocketFi Verification Code: {otp_code}"
+        verify_body = (
+            f"Hi {display_name},\n\n"
+            f"Welcome to PocketFi! You connected with Google SSO.\n\n"
+            f"To verify your email and finish creating your account, please enter this 6-digit OTP code:\n"
+            f"=========================================\n"
+            f"               {otp_code}\n"
+            f"=========================================\n\n"
+            f"If you did not request this, you can safely ignore this email.\n\n"
+            f"Best regards,\n"
+            f"PocketFi Support Team (support@pocketfi.in)"
+        )
+        _send_user_email_or_raise(clean_email, verify_subject, verify_body)
+
+        return {
+            "status": "otp_required",
+            "purpose": "signup",
+            "email": clean_email,
+            "message": f"Verification OTP sent to {clean_email}. Enter the 6-digit code to finish creating your account.",
+        }
 
     if user_name:
         profile.name = user_name

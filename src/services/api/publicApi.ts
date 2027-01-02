@@ -86,6 +86,54 @@ export async function fetchPublicLearnLessons(): Promise<{ lessons: PublicLearnL
   };
 }
 
+export interface PublicLearnLessonDetail {
+  slug: string;
+  title: string;
+  topic: string;
+  summary: string;
+  readMinutes: number;
+  publishedAt: string;
+  body: string[];
+  keyPoints: string[];
+  example?: string;
+}
+
+export async function fetchPublicLearnLesson(slug: string): Promise<PublicLearnLessonDetail | null> {
+  try {
+    const res = await apiRequest<Record<string, unknown>>(
+      `/public/learn/lessons/${encodeURIComponent(slug)}`
+    );
+    if (!res || !res.slug) return null;
+    const rawBody = res.body ?? res.content ?? res.sections;
+    const body: string[] = Array.isArray(rawBody)
+      ? rawBody.map((item) =>
+          typeof item === 'string'
+            ? item
+            : String((item as Record<string, unknown>).body ?? (item as Record<string, unknown>).text ?? '')
+        ).filter(Boolean)
+      : typeof rawBody === 'string' && rawBody.trim()
+        ? rawBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+        : [];
+    const rawPoints = res.key_points ?? res.keyPoints ?? res.takeaways;
+    const keyPoints: string[] = Array.isArray(rawPoints)
+      ? rawPoints.map((p) => String(p)).filter(Boolean)
+      : [];
+    return {
+      slug: String(res.slug),
+      title: String(res.title ?? slug),
+      topic: String(res.category ?? res.topic ?? 'Personal Finance'),
+      summary: String(res.summary ?? ''),
+      readMinutes: Number(res.read_minutes ?? res.readMinutes ?? 5),
+      publishedAt: String(res.published_at ?? res.publishedAt ?? '').slice(0, 10) || 'Recent',
+      body,
+      keyPoints,
+      example: res.example ? String(res.example) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function calculatePublicTool(
   calcId: string,
   payload: Record<string, unknown>

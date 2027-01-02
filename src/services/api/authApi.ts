@@ -17,6 +17,8 @@ export interface SsoCallbackResult {
   isAdmin?: boolean;
   onboardingCompleted?: boolean;
   suspendedOtpRequired?: boolean;
+  otpRequired?: boolean;
+  purpose?: 'signup' | 'reactivate';
   message?: string;
   error?: string;
 }
@@ -162,6 +164,17 @@ export const authApi = {
           provider: 'google',
           email: res.email ?? '',
           suspendedOtpRequired: true,
+          purpose: 'reactivate',
+          message: res.message,
+        };
+      }
+      if (res.status === 'otp_required') {
+        return {
+          ok: false,
+          provider: 'google',
+          email: res.email ?? '',
+          otpRequired: true,
+          purpose: 'signup',
           message: res.message,
         };
       }

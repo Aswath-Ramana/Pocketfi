@@ -33,6 +33,8 @@ export function CalculatorWorkbench({
   seedRetireAge = 47,
   seedAssets = 4200000,
   seedLiabilities = 1800000,
+  seedIncome = 228000,
+  seedEmi = 49900,
   onInteract,
 }: {
   active: CalcId;
@@ -41,6 +43,8 @@ export function CalculatorWorkbench({
   seedRetireAge?: number;
   seedAssets?: number;
   seedLiabilities?: number;
+  seedIncome?: number;
+  seedEmi?: number;
   onInteract?: () => void;
 }) {
   const [monthly, setMonthly] = useState(25000);
@@ -57,8 +61,21 @@ export function CalculatorWorkbench({
   const [monthsCover, setMonthsCover] = useState(9);
   const [assetsInput, setAssetsInput] = useState(seedAssets);
   const [liabInput, setLiabInput] = useState(seedLiabilities);
-  const [incomeInput, setIncomeInput] = useState(228000);
-  const [emiInput, setEmiInput] = useState(49900);
+  const [incomeInput, setIncomeInput] = useState(seedIncome);
+  const [emiInput, setEmiInput] = useState(seedEmi);
+
+  React.useEffect(() => {
+    setAssetsInput(seedAssets);
+  }, [seedAssets]);
+  React.useEffect(() => {
+    setLiabInput(seedLiabilities);
+  }, [seedLiabilities]);
+  React.useEffect(() => {
+    setIncomeInput(seedIncome);
+  }, [seedIncome]);
+  React.useEffect(() => {
+    setEmiInput(seedEmi);
+  }, [seedEmi]);
 
   const trackChange = <T,>(setter: React.Dispatch<React.SetStateAction<T>>, value: T) => {
     setter(value);
@@ -416,20 +433,25 @@ export function CalculatorWorkbench({
           </div>
         </div>
 
-        <div className="h-[220px] w-full min-w-0">
+        <div className="h-[240px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={result.bars} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <BarChart
+              key={active}
+              data={result.bars}
+              margin={{ top: 18, right: 12, left: 16, bottom: 4 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
               <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#71717a' }} axisLine={false} tickLine={false} />
               <YAxis
-                tick={{ fontSize: 11, fill: '#71717a' }}
+                domain={active === 'net_worth' ? ['auto', 'auto'] : [0, 'auto']}
+                tick={{ fontSize: 11, fill: '#71717a', style: { whiteSpace: 'nowrap' } }}
                 tickFormatter={(v) => (active === 'health' ? `${v}%` : formatINRCompact(v))}
                 axisLine={false}
                 tickLine={false}
-                width={56}
+                width={82}
               />
               <Tooltip formatter={(v: unknown) => (active === 'health' ? `${v}%` : formatINR(Number(v)))} />
-              <Bar dataKey="value" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={56} />
+              <Bar dataKey="value" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -83,7 +83,7 @@ export function CommandPalette() {
       { id: 'n_ov', label: 'Overview', group: 'Navigate', hint: '/app/overview', icon: LayoutDashboard, action: close(() => navigate('/app/overview')) },
       { id: 'n_tx', label: 'Transactions / Ledger', group: 'Navigate', hint: '/app/ledger', icon: Receipt, action: close(() => navigate('/app/ledger')) },
       { id: 'n_bg', label: 'Budget & Envelopes', group: 'Navigate', hint: '/app/budget', icon: Wallet, action: close(() => navigate('/app/budget')) },
-      { id: 'n_pf', label: 'Portfolio (Assets & Liabilities)', group: 'Navigate', hint: '/app/assets', icon: PieChart, action: close(() => navigate('/app/assets', 'assets')) },
+      { id: 'n_pf', label: 'Portfolio (Assets & Liabilities)', group: 'Navigate', hint: '/app/assets', icon: PieChart, action: close(() => navigate('/app/assets', 'accounts')) },
       { id: 'n_gl', label: 'Goals', group: 'Navigate', hint: '/app/goals', icon: Target, action: close(() => navigate('/app/goals')) },
       { id: 'n_fi', label: 'FIRE Planner (Monte Carlo)', group: 'Navigate', hint: '/app/fire', icon: Flame, action: close(() => navigate('/app/fire')) },
       { id: 'n_ar', label: 'Arthur AI Assistant', group: 'Navigate', hint: '/app/arthur', icon: Sparkles, action: close(() => navigate('/app/arthur')) },
@@ -93,24 +93,33 @@ export function CommandPalette() {
       { id: 'n_st', label: 'Settings', group: 'Navigate', hint: '/app/settings', icon: Settings, action: close(() => navigate('/app/settings')) },
       { id: 'a_tx', label: 'Add Transaction', group: 'Actions', icon: Plus, action: close(() => setGlobalModal('add_tx')) },
       { id: 'a_sms', label: 'Parse Bank / UPI SMS', group: 'Actions', icon: MessageSquareText, action: close(() => setGlobalModal('sms_parser')) },
-      { id: 'a_li', label: 'Switch to Light Mode', group: 'Actions', icon: Compass, action: close(() => setTheme('light')) },
-      { id: 'a_dk', label: 'Switch to Dark Mode', group: 'Actions', icon: Compass, action: close(() => setTheme('dark')) },
-      { id: 'v_ready', label: 'Preview State: Normal (Ready)', group: 'Preview Views', icon: CheckCircle2, action: close(() => setDataViewMode('ready' as DataViewMode)) },
-      { id: 'v_load', label: 'Preview State: Loading Skeleton', group: 'Preview Views', icon: ArrowRight, action: close(() => setDataViewMode('loading' as DataViewMode)) },
-      { id: 'v_empty', label: 'Preview State: Empty State', group: 'Preview Views', icon: ArrowRight, action: close(() => setDataViewMode('empty' as DataViewMode)) },
-      { id: 'v_err', label: 'Preview State: Error State', group: 'Preview Views', icon: ArrowRight, action: close(() => setDataViewMode('error' as DataViewMode)) },
+      {
+        id: 'a_theme',
+        label: state.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        group: 'Actions',
+        icon: Compass,
+        action: close(() => setTheme(state.theme === 'dark' ? 'light' : 'dark')),
+      },
+      ...(import.meta.env.DEV
+        ? [
+            { id: 'v_ready', label: 'Preview State: Normal (Ready)', group: 'Preview Views', icon: CheckCircle2, action: close(() => setDataViewMode('ready' as DataViewMode)) },
+            { id: 'v_load', label: 'Preview State: Loading Skeleton', group: 'Preview Views', icon: ArrowRight, action: close(() => setDataViewMode('loading' as DataViewMode)) },
+            { id: 'v_empty', label: 'Preview State: Empty State', group: 'Preview Views', icon: ArrowRight, action: close(() => setDataViewMode('empty' as DataViewMode)) },
+            { id: 'v_err', label: 'Preview State: Error State', group: 'Preview Views', icon: ArrowRight, action: close(() => setDataViewMode('error' as DataViewMode)) },
+            { id: 'p_bs', label: 'Billing Result: Success', group: 'Auth & Billing', hint: '/app/billing/success', icon: CheckCircle2, action: close(() => navigate('/app/billing/success' as RoutePath)) },
+            { id: 'p_bf', label: 'Billing Result: Failure', group: 'Auth & Billing', hint: '/app/billing/failure', icon: ArrowRight, action: close(() => navigate('/app/billing/failure' as RoutePath)) },
+            { id: 'p_bp', label: 'Billing Result: Pending', group: 'Auth & Billing', hint: '/app/billing/pending', icon: ArrowRight, action: close(() => navigate('/app/billing/pending' as RoutePath)) },
+          ]
+        : []),
       { id: 'p_login', label: 'Open Login Screen', group: 'Auth & Billing', hint: '/app/login', icon: Shield, action: close(() => navigate('/app/login' as RoutePath)) },
       { id: 'p_signup', label: 'Open Signup Screen', group: 'Auth & Billing', hint: '/app/signup', icon: Shield, action: close(() => navigate('/app/signup' as RoutePath)) },
       { id: 'p_onb', label: 'Open Onboarding Wizard', group: 'Auth & Billing', hint: '/app/onboarding', icon: Compass, action: close(() => navigate('/app/onboarding' as RoutePath)) },
-      { id: 'p_bs', label: 'Billing Result: Success', group: 'Auth & Billing', hint: '/app/billing/success', icon: CheckCircle2, action: close(() => navigate('/app/billing/success' as RoutePath)) },
-      { id: 'p_bf', label: 'Billing Result: Failure', group: 'Auth & Billing', hint: '/app/billing/failure', icon: ArrowRight, action: close(() => navigate('/app/billing/failure' as RoutePath)) },
-      { id: 'p_bp', label: 'Billing Result: Pending', group: 'Auth & Billing', hint: '/app/billing/pending', icon: ArrowRight, action: close(() => navigate('/app/billing/pending' as RoutePath)) },
     ];
     if (state.profile.role === 'admin') {
       base.push({ id: 'n_ad', label: 'Admin Dashboard', group: 'Navigate', hint: '/app/admin', icon: Shield, action: close(() => navigate('/app/admin')) });
     }
     return base;
-  }, [navigate, setCommandOpen, setDataViewMode, setGlobalModal, setTheme, state.profile.role]);
+  }, [navigate, setCommandOpen, setDataViewMode, setGlobalModal, setTheme, state.profile.role, state.theme]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -111,9 +111,11 @@ export function ArthurPage() {
           <div className="min-w-0">
             <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Arthur Assistant
-              <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                · Simulated local advisor
-              </span>
+              {!state.authenticated && (
+                <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                  · Simulated local advisor
+                </span>
+              )}
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Every change is drafted as a Proposal Review Card and requires your approval.

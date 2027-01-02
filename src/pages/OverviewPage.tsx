@@ -1,18 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Area,
-  AreaChart,
-  Bar,
-  CartesianGrid,
   Cell,
-  ComposedChart,
-  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from 'recharts';
 import {
   AlertTriangle,
@@ -30,13 +22,17 @@ import {
 import { usePocketFi } from '../store/PocketFiContext';
 import { OnboardingChecklistStep, QuickFixItem, TimeRange } from '../types';
 import {
+  buildMonthRange,
+  currentMonthKey,
   formatDateShort,
   formatINR,
   formatINRCompact,
-  formatMonthShort,
   formatPercent,
   getMonthKey,
+  shiftMonthKey,
+  todayISO,
 } from '../utils/format';
+import { computePortfolioSummary } from '../utils/finance';
 import { Button, Card, ErrorState, KpiCard, LoadingSkeleton, SegmentedTabs } from '../components/ui';
 
 const CATEGORY_COLORS = [
@@ -50,15 +46,16 @@ const CATEGORY_COLORS = [
   '#dc2626',
 ];
 
-function rangeToMonths(range: TimeRange): string[] {
-  const all = [
-    '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06',
-    '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12',
-  ];
-  if (range === '1M') return all.slice(-1);
-  if (range === '3M') return all.slice(-3);
-  if (range === '6M') return all.slice(-6);
-  return all;
+function rangeToMonths(range: TimeRange, earliestMonth?: string): string[] {
+  const endYm = currentMonthKey();
+  if (range === '1M') return [endYm];
+  if (range === '3M') return buildMonthRange(shiftMonthKey(endYm, -2), endYm);
+  if (range === '6M') return buildMonthRange(shiftMonthKey(endYm, -5), endYm);
+  if (range === '1Y') return buildMonthRange(shiftMonthKey(endYm, -11), endYm);
+  const startYm = earliestMonth && earliestMonth < shiftMonthKey(endYm, -11)
+    ? earliestMonth
+    : shiftMonthKey(endYm, -11);
+  return buildMonthRange(startYm, endYm);
 }
 
 export function OverviewPage() {
@@ -72,8 +69,8 @@ export function OverviewPage() {
   } = usePocketFi();
 
   const [range, setRange] = useState<TimeRange>('6M');
-  const [customFrom, setCustomFrom] = useState('2026-07');
-  const [customTo, setCustomTo] = useState('2026-12');
+  const [customFrom, setCustomFrom] = useState(() => shiftMonthKey(currentMonthKey(), -5));
+  const [customTo, setCustomTo] = useState(() => currentMonthKey());
   const [useCustom, setUseCustom] = useState(false);
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
   const [checklistCollapsed, setChecklistCollapsed] = useState(false);
@@ -94,15 +91,21 @@ export function OverviewPage() {
 
   const masked = state.profile.privacyMasked;
 
+  const earliestTxMonth = useMemo(() => {
+    let min: string | undefined;
+    for (const t of state.transactions) {
+      const m = getMonthKey(t.date);
+      if (m && (!min || m < min)) min = m;
+    }
+    return min;
+  }, [state.transactions]);
+
   const activeMonths = useMemo(() => {
     if (useCustom && customFrom && customTo && customFrom <= customTo) {
-      return [
-        '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06',
-        '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12',
-      ].filter((m) => m >= customFrom && m <= customTo);
+      return buildMonthRange(customFrom, customTo);
     }
-    return rangeToMonths(range);
-  }, [range, useCustom, customFrom, customTo]);
+    return rangeToMonths(range, earliestTxMonth);
+  }, [range, useCustom, customFrom, customTo, earliestTxMonth]);
 
   const filteredTxs = useMemo(
     () =>
@@ -128,19 +131,14 @@ export function OverviewPage() {
     };
   }, [filteredTxs, activeMonths.length]);
 
-  const totalAssets = useMemo(
-    () => state.assets.reduce((s, a) => s + a.currentValue, 0),
-    [state.assets]
+  const portfolioSummary = useMemo(
+    () => computePortfolioSummary(state.accounts, state.assets, state.liabilities),
+    [state.accounts, state.assets, state.liabilities]
   );
-  const totalInvested = useMemo(
-    () => state.assets.reduce((s, a) => s + a.investedValue, 0),
-    [state.assets]
-  );
-  const totalLiabilities = useMemo(
-    () => state.liabilities.reduce((s, l) => s + l.outstandingBalance, 0),
-    [state.liabilities]
-  );
-  const netWorth = totalAssets - totalLiabilities;
+  const totalAssets = portfolioSummary.totalAssets;
+  const totalInvested = portfolioSummary.investedValue;
+  const totalLiabilities = portfolioSummary.totalLiabilities;
+  const netWorth = portfolioSummary.netWorth;
   const avgMonthlyCashflow = totals.net / Math.max(1, activeMonths.length);
 
   // 4-step Onboarding Checklist (auto-computed from workspace state)
@@ -206,7 +204,7 @@ export function OverviewPage() {
   // Quick Fixes detector from live workspace data
   const quickFixes = useMemo<QuickFixItem[]>(() => {
     const items: QuickFixItem[] = [];
-    const todayMs = new Date('2026-12-27T00:00:00').getTime();
+    const todayMs = new Date(`${todayISO()}T00:00:00`).getTime();
     const accountIds = new Set(state.accounts.map((a) => a.id));
 
     // 1. Double-count suspect transactions (same date + amount + type)
@@ -309,20 +307,6 @@ export function OverviewPage() {
     return items;
   }, [state.transactions, state.assets, state.accounts, state.liabilities]);
 
-  const monthlySeries = useMemo(() => {
-    return activeMonths.map((ym) => {
-      const mTxs = filteredTxs.filter((t) => getMonthKey(t.date) === ym);
-      const inc = mTxs.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-      const exp = mTxs.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-      return {
-        month: formatMonthShort(`${ym}-01`),
-        income: inc,
-        expense: exp,
-        net: inc - exp,
-      };
-    });
-  }, [activeMonths, filteredTxs]);
-
   const categoryBreakdown = useMemo(() => {
     const map = new Map<string, number>();
     filteredTxs
@@ -336,25 +320,6 @@ export function OverviewPage() {
     if (rest > 0) top.push({ name: 'Other', value: rest });
     return top;
   }, [filteredTxs]);
-
-  const topCategoriesForArea = useMemo(
-    () => categoryBreakdown.slice(0, 4).map((c) => c.name),
-    [categoryBreakdown]
-  );
-
-  const stackedAreaData = useMemo(() => {
-    return activeMonths.map((ym) => {
-      const row: Record<string, string | number> = {
-        month: formatMonthShort(`${ym}-01`),
-      };
-      topCategoriesForArea.forEach((cat) => {
-        row[cat] = filteredTxs
-          .filter((t) => t.type === 'expense' && getMonthKey(t.date) === ym && t.category === cat)
-          .reduce((s, t) => s + t.amount, 0);
-      });
-      return row;
-    });
-  }, [activeMonths, filteredTxs, topCategoriesForArea]);
 
   const pendingProposals = useMemo(
     () =>
@@ -446,9 +411,12 @@ export function OverviewPage() {
     );
   }
 
+  const currentMonthLabel = new Date(`${currentMonthKey()}-01T00:00:00`).toLocaleDateString('en-IN', {
+    month: 'long',
+  });
   const quests = [
-    { id: 'review_txs', label: 'Review December ledger entries', route: '/app/ledger' as const },
-    { id: 'check_budget', label: 'Inspect Food → Dining envelope variance', route: '/app/budget' as const },
+    { id: 'review_txs', label: `Review ${currentMonthLabel} ledger entries`, route: '/app/ledger' as const },
+    { id: 'check_budget', label: 'Inspect budget envelope variance', route: '/app/budget' as const },
     { id: 'run_fire', label: 'Stress-test FIRE Monte Carlo plan', route: '/app/fire' as const },
     { id: 'ask_arthur', label: 'Review pending Arthur proposals', route: '/app/arthur' as const },
   ];
@@ -763,7 +731,11 @@ export function OverviewPage() {
               </span>
             </div>
             <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              Food → Dining is trending ahead of the ₹5,500 cap in December, while your surplus supports a +₹10,000/mo FIRE SIP step-up. Review before anything changes.
+              {pendingProposals > 0
+                ? `You have ${pendingProposals} pending proposal${pendingProposals === 1 ? '' : 's'} ready to review before anything changes.`
+                : totals.income > 0 && totals.savingsRate !== null
+                  ? `Your savings rate over the selected period is ${formatPercent(totals.savingsRate, { digits: 1 })} (${formatINRCompact(avgMonthlyCashflow, { showPlus: true, masked })}/mo avg net). Ask Arthur for tailored recommendations.`
+                  : 'Ask Arthur about your cashflow, budget envelopes, or FIRE trajectory. Every suggested change requires your approval.'}
             </p>
           </div>
         </div>
@@ -773,71 +745,8 @@ export function OverviewPage() {
         </Button>
       </Card>
 
-      {/* Main Chart Row: Income vs Expenses + Category Donut */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <Card className="lg:col-span-2 p-[var(--card-pad,1.25rem)] flex flex-col min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Income vs. Expenses
-              </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Monthly cash inflows, outflows, and net surplus curve
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums">
-              <span className="text-emerald-700 dark:text-emerald-400">
-                in {formatINRCompact(totals.income, { masked })}
-              </span>
-              <span className="text-zinc-400">·</span>
-              <span className="text-zinc-700 dark:text-zinc-300">
-                out {formatINRCompact(totals.expense, { masked })}
-              </span>
-              <span className="text-zinc-400">·</span>
-              <span className={totals.net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
-                net {formatINRCompact(totals.net, { showPlus: true, masked })}
-              </span>
-            </div>
-          </div>
-
-          <div className="h-[260px] w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={monthlySeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#71717a' }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(v) => (masked ? '••' : `${Math.round(v / 1000)}k`)}
-                  width={42}
-                />
-                <Tooltip
-                  formatter={(value: unknown, name: unknown) => [
-                    formatINR(Number(value), { masked }),
-                    name === 'income' ? 'Income' : name === 'expense' ? 'Expenses' : 'Net Flow',
-                  ]}
-                  contentStyle={{
-                    borderRadius: '8px',
-                    border: '1px solid #e4e4e7',
-                    fontSize: '12px',
-                    fontFamily: 'JetBrains Mono, monospace',
-                  }}
-                />
-                <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="expense" fill="#52525b" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                <Line
-                  type="monotone"
-                  dataKey="net"
-                  stroke="#0284c7"
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: '#0284c7' }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
+      {/* Category Donut + Wealth Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* Interactive Category Spending Donut */}
         <Card className="p-[var(--card-pad,1.25rem)] flex flex-col min-w-0">
           <div className="mb-2">
@@ -921,51 +830,6 @@ export function OverviewPage() {
             })}
           </div>
         </Card>
-      </div>
-
-      {/* Spending Trajectory Stacked Area + Wealth Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        <Card className="lg:col-span-2 p-[var(--card-pad,1.25rem)] min-w-0">
-          <div className="mb-4">
-            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Spending Trajectory by Category
-            </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Stacked monthly trend for your top 4 expense categories
-            </p>
-          </div>
-          <div className="h-[220px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={stackedAreaData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#71717a' }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(v) => (masked ? '••' : `${Math.round(v / 1000)}k`)}
-                  width={42}
-                />
-                <Tooltip
-                  formatter={(value: unknown) => formatINR(Number(value), { masked })}
-                  contentStyle={{ borderRadius: '8px', border: '1px solid #e4e4e7', fontSize: '12px' }}
-                />
-                {topCategoriesForArea.map((cat, idx) => (
-                  <Area
-                    key={cat}
-                    type="monotone"
-                    dataKey={cat}
-                    stackId="1"
-                    stroke={CATEGORY_COLORS[idx % CATEGORY_COLORS.length]}
-                    fill={CATEGORY_COLORS[idx % CATEGORY_COLORS.length]}
-                    fillOpacity={0.22}
-                  />
-                ))}
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
         {/* Wealth Summary Card */}
         <Card className="p-[var(--card-pad,1.25rem)] flex flex-col justify-between gap-4">
           <div>
@@ -1077,7 +941,10 @@ export function OverviewPage() {
                   Weekly Rhythm & Recap
                 </h2>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {state.profile.dailyStreak} day check-in streak · {completedQuests} of {quests.length} complete
+                  {state.profile.dailyStreak > 0
+                    ? `${state.profile.dailyStreak} day check-in streak · `
+                    : 'Start your check-in streak today · '}
+                  {completedQuests} of {quests.length} complete
                 </p>
               </div>
               <span className="font-mono tabular-nums text-xs font-medium text-emerald-700 dark:text-emerald-400">

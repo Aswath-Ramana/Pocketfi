@@ -75,7 +75,9 @@ export function FeedbackPage() {
             />
           </Field>
           <div className="flex justify-end">
-            <Button type="submit">Submit Feedback</Button>
+            <Button type="submit" disabled={!subject.trim() || !message.trim()}>
+              Submit Feedback
+            </Button>
           </div>
         </form>
       </Card>
@@ -85,8 +87,6 @@ export function FeedbackPage() {
         isEmpty={state.feedback.length === 0}
         emptyTitle="No feedback submitted yet"
         emptyDescription="Send a bug report, feature request, or suggestion using the form above."
-        emptyActionLabel="Write Feedback"
-        onEmptyAction={() => document.getElementById('feedback-subject')?.focus()}
         onRetry={() => setDataViewMode('ready')}
       >
         <Card className="overflow-hidden">

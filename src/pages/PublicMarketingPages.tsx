@@ -407,7 +407,7 @@ export function PricingPage() {
               {[
                 'Unlimited accounts, budgets & sub-categories',
                 'Unlimited financial goals',
-                'Unlimited CSV/XLSX statement uploads & exports',
+                'Unlimited CSV/XLSX statement uploads',
                 'Monte Carlo FIRE & investment allocation planner',
                 'Advanced health score & monthly financial review',
                 '500 Arthur AI messages / month & AI scenario planning',
@@ -877,7 +877,7 @@ export function LegalPage({
       <div className="space-y-2 border-b border-zinc-200 dark:border-zinc-800 pb-5">
         <h1 className="font-display text-3xl font-bold tracking-tight">{doc.title}</h1>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Last updated {LEGAL_LAST_UPDATED} · Preview copy only.
+          Last updated {LEGAL_LAST_UPDATED} · DPDP Grievance Officer: grievance@pocketfi.in (response within 7 business days).
         </p>
       </div>
 

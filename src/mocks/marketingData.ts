@@ -59,7 +59,7 @@ export const PLAN_DEFINITIONS: PlanDefinition[] = [
       '500 Arthur AI prompts / month & Pro scenario proposals',
       'Up to 1,500-path Monte Carlo FIRE stress tests',
       'Unlimited CSV / XLSX import intelligence reviews',
-      'Priority support & unlimited DPDP JSON/CSV exports',
+      'Priority support & DPDP JSON exports',
       '₹49/month, ₹499/year, or ₹999 Lifetime options',
     ],
   },

@@ -93,13 +93,52 @@ export function formatMonthShort(dateStr: string | null | undefined): string {
   return d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
 }
 
+export function todayISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function currentMonthKey(): string {
+  return todayISO().slice(0, 7);
+}
+
+export function buildMonthRange(fromYm: string, toYm: string): string[] {
+  const result: string[] = [];
+  if (!fromYm || !toYm || fromYm > toYm) return result;
+  let [y, m] = fromYm.split('-').map(Number);
+  const [ey, em] = toYm.split('-').map(Number);
+  if (!y || !m || !ey || !em) return result;
+  let guard = 0;
+  while ((y < ey || (y === ey && m <= em)) && guard < 240) {
+    result.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+    guard += 1;
+  }
+  return result;
+}
+
+export function shiftMonthKey(ym: string, deltaMonths: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, (m - 1) + deltaMonths, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export function getMonthKey(dateStr: string): string {
   return dateStr.slice(0, 7); // YYYY-MM
 }
 
 export function daysUntil(dateStr: string): number {
   const target = new Date(`${dateStr}T00:00:00`).getTime();
-  const now = new Date('2026-12-27T00:00:00').getTime();
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  const now = d.getTime();
   return Math.max(0, Math.round((target - now) / (1000 * 60 * 60 * 24)));
 }
 

@@ -51,7 +51,12 @@ async def arthur_chat(
     db: Session = Depends(get_db),
 ):
     user_id = current_user["user_id"]
-    user_text = (payload.get("prompt") or payload.get("user_message") or "").strip()
+    user_text = (
+        payload.get("prompt")
+        or payload.get("user_message")
+        or payload.get("message")
+        or ""
+    ).strip()
     if not user_text:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
 

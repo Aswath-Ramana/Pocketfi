@@ -1,9 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
+  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -14,7 +18,14 @@ import {
 import { Edit3, FileUp, MessageSquareText, Plus, Search, Trash2 } from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
 import { LedgerTab, Transaction } from '../types';
-import { formatDateShort, formatINR, formatINRCompact, formatPercent, getMonthKey } from '../utils/format';
+import {
+  formatDateShort,
+  formatINR,
+  formatINRCompact,
+  formatMonthShort,
+  formatPercent,
+  getMonthKey,
+} from '../utils/format';
 import {
   Button,
   Card,
@@ -448,8 +459,168 @@ export function LedgerPage() {
                 </div>
               );
 
+              const TRAJECTORY_COLORS = [
+                '#059669',
+                '#18181b',
+                '#52525b',
+                '#0284c7',
+                '#d97706',
+                '#71717a',
+                '#a1a1aa',
+                '#dc2626',
+              ];
+              const chartTxs = filtered.filter((t) => !t.exempt);
+              const chartMonths = Array.from(new Set(chartTxs.map((t) => getMonthKey(t.date)))).sort();
+              const chartIncome = chartTxs
+                .filter((t) => t.type === 'income')
+                .reduce((s, t) => s + t.amount, 0);
+              const chartExpense = chartTxs
+                .filter((t) => t.type === 'expense')
+                .reduce((s, t) => s + t.amount, 0);
+              const chartNet = chartIncome - chartExpense;
+              const monthlySeries = chartMonths.map((ym) => {
+                const mTxs = chartTxs.filter((t) => getMonthKey(t.date) === ym);
+                const inc = mTxs.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+                const exp = mTxs.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+                return {
+                  month: formatMonthShort(`${ym}-01`),
+                  income: inc,
+                  expense: exp,
+                  net: inc - exp,
+                };
+              });
+              const topCategoriesForArea = expenseBreakdown.stackedRows
+                .slice(0, 4)
+                .map((r) => r.category);
+              const stackedAreaData = chartMonths.map((ym) => {
+                const row: Record<string, string | number> = {
+                  month: formatMonthShort(`${ym}-01`),
+                };
+                topCategoriesForArea.forEach((cat) => {
+                  row[cat] = chartTxs
+                    .filter((t) => t.type === 'expense' && getMonthKey(t.date) === ym && t.category === cat)
+                    .reduce((s, t) => s + t.amount, 0);
+                });
+                return row;
+              });
+
               return (
-                <Card className="p-[var(--card-pad,1.25rem)] space-y-5 min-w-0">
+                <div className="space-y-4">
+                  {/* Income vs. Expenses */}
+                  <Card className="p-[var(--card-pad,1.25rem)] flex flex-col min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                      <div>
+                        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                          Income vs. Expenses
+                        </h2>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          Monthly cash inflows, outflows, and net surplus curve
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums">
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                          in {formatINRCompact(chartIncome, { masked })}
+                        </span>
+                        <span className="text-zinc-400">·</span>
+                        <span className="text-zinc-700 dark:text-zinc-300">
+                          out {formatINRCompact(chartExpense, { masked })}
+                        </span>
+                        <span className="text-zinc-400">·</span>
+                        <span className={chartNet >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                          net {formatINRCompact(chartNet, { showPlus: true, masked })}
+                        </span>
+                      </div>
+                    </div>
+
+                    {monthlySeries.length === 0 ? (
+                      <div className="py-12 text-center text-sm text-zinc-500">No entries match these filters.</div>
+                    ) : (
+                      <div className="h-[260px] w-full min-w-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <ComposedChart data={monthlySeries} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
+                            <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
+                            <YAxis
+                              tick={{ fontSize: 11, fill: '#71717a' }}
+                              axisLine={false}
+                              tickLine={false}
+                              tickFormatter={(v) => (masked ? '••' : `${Math.round(v / 1000)}k`)}
+                              width={48}
+                            />
+                            <Tooltip
+                              formatter={(value: unknown, name: unknown) => [
+                                formatINR(Number(value), { masked }),
+                                name === 'income' ? 'Income' : name === 'expense' ? 'Expenses' : 'Net Flow',
+                              ]}
+                              contentStyle={{
+                                borderRadius: '8px',
+                                border: '1px solid #e4e4e7',
+                                fontSize: '12px',
+                                fontFamily: 'JetBrains Mono, monospace',
+                              }}
+                            />
+                            <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                            <Bar dataKey="expense" fill="#52525b" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                            <Line
+                              type="monotone"
+                              dataKey="net"
+                              stroke="#0284c7"
+                              strokeWidth={2}
+                              dot={{ r: 3, fill: '#0284c7' }}
+                            />
+                          </ComposedChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </Card>
+
+                  {/* Spending Trajectory by Category */}
+                  <Card className="p-[var(--card-pad,1.25rem)] min-w-0">
+                    <div className="mb-4">
+                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                        Spending Trajectory by Category
+                      </h2>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Stacked monthly trend for your top 4 expense categories
+                      </p>
+                    </div>
+                    {stackedAreaData.length === 0 || topCategoriesForArea.length === 0 ? (
+                      <div className="py-12 text-center text-sm text-zinc-500">No expense entries match these filters.</div>
+                    ) : (
+                      <div className="h-[220px] w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={stackedAreaData} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
+                            <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#71717a' }} axisLine={false} tickLine={false} />
+                            <YAxis
+                              tick={{ fontSize: 11, fill: '#71717a' }}
+                              axisLine={false}
+                              tickLine={false}
+                              tickFormatter={(v) => (masked ? '••' : `${Math.round(v / 1000)}k`)}
+                              width={48}
+                            />
+                            <Tooltip
+                              formatter={(value: unknown) => formatINR(Number(value), { masked })}
+                              contentStyle={{ borderRadius: '8px', border: '1px solid #e4e4e7', fontSize: '12px' }}
+                            />
+                            {topCategoriesForArea.map((cat, idx) => (
+                              <Area
+                                key={cat}
+                                type="monotone"
+                                dataKey={cat}
+                                stackId="1"
+                                stroke={TRAJECTORY_COLORS[idx % TRAJECTORY_COLORS.length]}
+                                fill={TRAJECTORY_COLORS[idx % TRAJECTORY_COLORS.length]}
+                                fillOpacity={0.22}
+                              />
+                            ))}
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </Card>
+
+                  <Card className="p-[var(--card-pad,1.25rem)] space-y-5 min-w-0">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
@@ -686,6 +857,7 @@ export function LedgerPage() {
                     </div>
                   )}
                 </Card>
+                </div>
               );
             })()
           ) : (

@@ -44,6 +44,8 @@ import {
   migrateBetaDataToAccount,
 } from '../services/betaMigration';
 import { flushOfflineQueue, getOfflineQueueItems } from '../services/offlineQueue';
+import { applyTxBalanceDelta } from '../utils/finance';
+import { todayISO } from '../utils/format';
 
 export interface ToastItem {
   id: string;
@@ -83,6 +85,7 @@ const STATIC_VALID_PATHS = new Set<string>([
   '/app/learning',
   '/app/settings',
   '/app/feedback',
+  '/app/help',
   '/app/admin',
   '/app/login',
   '/app/signup',
@@ -100,13 +103,16 @@ function parseLocationHash(): ParsedRoute {
     return { path: '/', hash: '' };
   }
   const [pathPart, anchorPart] = raw.split('#');
-  const cleanPath = pathPart.split('?')[0] || '/';
+  const [cleanPathRaw, queryPart] = pathPart.split('?');
+  const cleanPath = cleanPathRaw || '/';
   const normalized = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+  const queryTab = queryPart ? new URLSearchParams(queryPart).get('tab') ?? '' : '';
+  const resolvedHash = anchorPart || queryTab;
   if (STATIC_VALID_PATHS.has(normalized)) {
-    return { path: normalized as RoutePath, hash: anchorPart ?? '' };
+    return { path: normalized as RoutePath, hash: resolvedHash };
   }
   if (normalized.startsWith('/learn/') && normalized.length > '/learn/'.length) {
-    return { path: normalized as RoutePath, hash: anchorPart ?? '' };
+    return { path: normalized as RoutePath, hash: resolvedHash };
   }
   return { path: '/app/overview', hash: '' };
 }
@@ -237,9 +243,15 @@ function buildEmptyState(): PocketFiState {
     profile: {
       ...INITIAL_STATE.profile,
       privacyMasked,
+      role: 'user',
+      planTier: 'free',
+      subscriptionRenewsAt: '',
+      dailyStreak: 0,
+      lastCheckInDate: '',
     },
     authenticated: false,
     onboardingComplete: false,
+    weeklyQuestDone: {},
     accounts: [],
     assets: [],
     liabilities: [],
@@ -432,7 +444,11 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const navigate = useCallback((path: RoutePath, hash = '') => {
-    const nextHash = hash ? `#${path}#${hash}` : `#${path}`;
+    const nextHash = hash
+      ? path === '/app/assets'
+        ? `#${path}?tab=${encodeURIComponent(hash)}`
+        : `#${path}#${hash}`
+      : `#${path}`;
     if (window.location.hash !== nextHash) {
       window.location.hash = nextHash;
     } else {
@@ -588,14 +604,29 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
     (tx: Transaction) => {
       enqueueIfOffline(`Transaction: ${tx.merchant}`);
       setState((s) => {
-        const exists = s.transactions.some((t) => t.id === tx.id);
+        const prevTx = s.transactions.find((t) => t.id === tx.id);
+        const exists = Boolean(prevTx);
         const next = exists
           ? s.transactions.map((t) => (t.id === tx.id ? tx : t))
           : [tx, ...s.transactions];
         next.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-        return { ...s, transactions: next };
+        let nextAccounts = s.accounts;
+        if (prevTx) {
+          nextAccounts = applyTxBalanceDelta(nextAccounts, prevTx, -1);
+        }
+        nextAccounts = applyTxBalanceDelta(nextAccounts, tx, 1);
+        return { ...s, transactions: next, accounts: nextAccounts };
       });
-      void ledgerAccountsApi.upsertTransaction(tx);
+      void ledgerAccountsApi
+        .upsertTransaction(tx)
+        .then(() => {
+          if (stateRef.current.authenticated) {
+            return ledgerAccountsApi.listAccounts().then((accounts) => {
+              setState((s) => ({ ...s, accounts }));
+            });
+          }
+        })
+        .catch(() => {});
     },
     [enqueueIfOffline]
   );
@@ -603,8 +634,25 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
   const deleteTransaction = useCallback(
     (id: string) => {
       enqueueIfOffline('Delete transaction');
-      setState((s) => ({ ...s, transactions: s.transactions.filter((t) => t.id !== id) }));
-      void ledgerAccountsApi.deleteTransaction(id);
+      setState((s) => {
+        const prevTx = s.transactions.find((t) => t.id === id);
+        const nextAccounts = prevTx ? applyTxBalanceDelta(s.accounts, prevTx, -1) : s.accounts;
+        return {
+          ...s,
+          transactions: s.transactions.filter((t) => t.id !== id),
+          accounts: nextAccounts,
+        };
+      });
+      void ledgerAccountsApi
+        .deleteTransaction(id)
+        .then(() => {
+          if (stateRef.current.authenticated) {
+            return ledgerAccountsApi.listAccounts().then((accounts) => {
+              setState((s) => ({ ...s, accounts }));
+            });
+          }
+        })
+        .catch(() => {});
     },
     [enqueueIfOffline]
   );
@@ -612,12 +660,28 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
   const bulkAddTransactions = useCallback(
     (txs: Transaction[], importRec: ImportRecord) => {
       enqueueIfOffline(`Import ${txs.length} transactions`);
-      setState((s) => ({
-        ...s,
-        transactions: [...txs, ...s.transactions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
-        imports: [importRec, ...s.imports],
-      }));
-      void ledgerAccountsApi.commitBulkTransactions(txs, importRec);
+      setState((s) => {
+        let nextAccounts = s.accounts;
+        for (const tx of txs) {
+          nextAccounts = applyTxBalanceDelta(nextAccounts, tx, 1);
+        }
+        return {
+          ...s,
+          transactions: [...txs, ...s.transactions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+          accounts: nextAccounts,
+          imports: [importRec, ...s.imports],
+        };
+      });
+      void ledgerAccountsApi
+        .commitBulkTransactions(txs, importRec)
+        .then(() => {
+          if (stateRef.current.authenticated) {
+            return ledgerAccountsApi.listAccounts().then((accounts) => {
+              setState((s) => ({ ...s, accounts }));
+            });
+          }
+        })
+        .catch(() => {});
     },
     [enqueueIfOffline]
   );
@@ -780,17 +844,46 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
         timestamp: new Date().toISOString(),
       };
 
-      void billingEngagementApi.sendArthurPrompt(trimmed, current).then((reply) => {
-        setState((s) => ({
-          ...s,
-          arthurMessages: [...s.arthurMessages, userMsg, reply],
-          arthurQuotaUsed: Math.min(limit, s.arthurQuotaUsed + 1),
-          arthurQuotaLimit: limit,
-          weeklyQuestDone: { ...s.weeklyQuestDone, ask_arthur: true },
-        }));
-      });
+      // Render user message immediately
+      setState((s) => ({
+        ...s,
+        arthurMessages: [...s.arthurMessages, userMsg],
+      }));
+
+      void billingEngagementApi
+        .sendArthurPrompt(trimmed, current)
+        .then(({ message: reply, usage }) => {
+          setState((s) => ({
+            ...s,
+            arthurMessages: [...s.arthurMessages, reply],
+            arthurQuotaUsed:
+              typeof usage?.used === 'number'
+                ? usage.used
+                : Math.min(limit, s.arthurQuotaUsed + 1),
+            arthurQuotaLimit:
+              typeof usage?.limit === 'number' && usage.limit > 0
+                ? usage.limit
+                : limit,
+            weeklyQuestDone: { ...s.weeklyQuestDone, ask_arthur: true },
+          }));
+        })
+        .catch((err) => {
+          const detail =
+            err instanceof Error ? err.message : 'Unable to reach Arthur AI right now.';
+          pushToast('Arthur request failed', detail, 'error');
+          const errMsg: ArthurMessage = {
+            id: `msg_err_${Date.now()}`,
+            role: 'assistant',
+            content: `Could not complete that request: ${detail}`,
+            timestamp: new Date().toISOString(),
+          };
+          setState((s) => ({
+            ...s,
+            arthurMessages: [...s.arthurMessages, errMsg],
+          }));
+        });
     },
-    []
+    [pushToast]
   );
 
   const resolveProposal = useCallback(
@@ -824,7 +917,7 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
             await apiRequest(ENDPOINTS.LEDGER.CREATE, {
               method: 'POST',
               body: {
-                transaction_date: String(targetProp.payload.date ?? '2026-12-27'),
+                transaction_date: String(targetProp.payload.date ?? todayISO()),
                 merchant: String(targetProp.payload.merchant ?? 'Draft Entry'),
                 category: String(targetProp.payload.category ?? 'Food'),
                 subcategory: targetProp.payload.subCategory
@@ -946,7 +1039,7 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
                 } else if (p.type === 'add_transaction') {
                   const tx: Transaction = {
                     id: `tx_arthur_${Date.now()}`,
-                    date: String(p.payload.date ?? '2026-12-27'),
+                    date: String(p.payload.date ?? todayISO()),
                     merchant: String(p.payload.merchant ?? 'Draft Entry'),
                     category: String(p.payload.category ?? 'Food'),
                     subCategory: p.payload.subCategory ? String(p.payload.subCategory) : undefined,

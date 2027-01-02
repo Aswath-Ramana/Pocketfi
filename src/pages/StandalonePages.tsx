@@ -478,7 +478,7 @@ export function LoginPage() {
                   ? 'We will send a 6-digit reset OTP to your registered email.'
                   : mode === 'otp'
                     ? `Verification code sent to ${email}`
-                    : 'DPDP-first privacy controls · FastAPI + PostgreSQL session'}
+                    : 'DPDP-first privacy controls · Encrypted session'}
               </p>
             </div>
 
@@ -1120,6 +1120,16 @@ export function SsoCallbackPage() {
     if (res.suspendedOtpRequired && res.email) {
       savePendingOtp({ purpose: 'reactivate', email: res.email, message: res.message });
       navigate('/app/login');
+      return;
+    }
+    if (res.otpRequired && res.email) {
+      savePendingOtp({ purpose: 'signup', email: res.email, message: res.message });
+      pushToast(
+        'Verify your email',
+        `Enter the 6-digit OTP sent to ${res.email} to complete Google sign-up.`,
+        'neutral',
+      );
+      navigate('/app/signup');
       return;
     }
     if (res.ok) {

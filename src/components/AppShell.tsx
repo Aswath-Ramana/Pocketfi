@@ -9,6 +9,7 @@ import {
   FileUp,
   Flame,
   GraduationCap,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -73,6 +74,12 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         icon: Wallet,
         match: (p) => p === '/app/budget',
       },
+      {
+        label: 'Import',
+        path: '/app/import',
+        icon: FileUp,
+        match: (p) => p === '/app/import',
+      },
     ],
   },
   {
@@ -81,7 +88,7 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
       {
         label: 'Portfolio',
         path: '/app/assets',
-        hash: 'assets',
+        hash: 'accounts',
         icon: PieChart,
         match: (p) => p === '/app/assets',
       },
@@ -89,7 +96,19 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         label: 'Goals',
         path: '/app/goals',
         icon: Target,
-        match: (p) => p === '/app/goals' || p === '/app/fire',
+        match: (p) => p === '/app/goals',
+      },
+      {
+        label: 'FIRE Planner',
+        path: '/app/fire',
+        icon: Flame,
+        match: (p) => p === '/app/fire',
+      },
+      {
+        label: 'Calculators',
+        path: '/app/calculators',
+        icon: Calculator,
+        match: (p) => p === '/app/calculators',
       },
     ],
   },
@@ -112,6 +131,12 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         path: '/app/learning',
         icon: GraduationCap,
         match: (p) => p === '/app/learning',
+      },
+      {
+        label: 'Help Center',
+        path: '/app/help',
+        icon: HelpCircle,
+        match: (p) => p === '/app/help',
       },
     ],
   },
@@ -145,6 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     state,
     route,
     navigate,
+    commandOpen,
     setCommandOpen,
     setQuickAddOpen,
     setTheme,
@@ -165,6 +191,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<'checkin' | 'notif' | 'profile' | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (commandOpen) {
+      setOpenMenu(null);
+    }
+  }, [commandOpen]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -441,24 +473,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 </div>
                 <div className="max-h-72 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {state.notifications.map((n) => (
-                    <button
-                      key={n.id}
-                      type="button"
-                      onClick={() => {
-                        markNotificationRead(n.id);
-                        setOpenMenu(null);
-                        if (n.route) navigate(n.route);
-                      }}
-                      className={`w-full text-left px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 cursor-pointer ${
-                        n.read ? 'opacity-65' : ''
-                      }`}
-                    >
-                      <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100">{n.title}</div>
-                      <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{n.detail}</div>
-                      <div className="text-[11px] font-mono text-zinc-400 mt-1">{formatDateShort(n.date)}</div>
-                    </button>
-                  ))}
+                  {state.notifications.length === 0 ? (
+                    <div className="px-4 py-8 text-center">
+                      <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">All caught up</div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                        Budget alerts, bill reminders, and updates will appear here.
+                      </div>
+                    </div>
+                  ) : (
+                    state.notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => {
+                          markNotificationRead(n.id);
+                          setOpenMenu(null);
+                          if (n.route) navigate(n.route);
+                        }}
+                        className={`w-full text-left px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 cursor-pointer ${
+                          n.read ? 'opacity-65' : ''
+                        }`}
+                      >
+                        <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100">{n.title}</div>
+                        <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{n.detail}</div>
+                        <div className="text-[11px] font-mono text-zinc-400 mt-1">{formatDateShort(n.date)}</div>
+                      </button>
+                    ))
+                  )}
                 </div>
               </div>
             )}
@@ -473,6 +514,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
                     {state.profile.email} · {state.profile.planTier === 'pro' ? 'Pro' : 'Free'}
                   </div>
+                </div>
+
+                {/* Quick links */}
+                <div className="space-y-0.5 mb-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      navigate('/app/settings');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <Settings className="h-3.5 w-3.5" />
+                    Settings & Billing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      navigate('/app/help');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" />
+                    Help Center
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      navigate('/app/feedback');
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    Send Feedback
+                  </button>
                 </div>
 
                 {/* Theme quick toggle */}

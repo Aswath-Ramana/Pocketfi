@@ -168,13 +168,26 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                     Open App
                   </Button>
                 ) : (
-                  <Button
-                    size="sm"
-                    onClick={() => go('/app/signup')}
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap shrink-0"
-                  >
-                    Start Free
-                  </Button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => go('/app/login')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                        useDarkNav
+                          ? 'text-zinc-200 hover:text-white hover:bg-white/10'
+                          : 'text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100'
+                      }`}
+                    >
+                      Log in
+                    </button>
+                    <Button
+                      size="sm"
+                      onClick={() => go('/app/signup')}
+                      className="bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap shrink-0"
+                    >
+                      Start Free
+                    </Button>
+                  </>
                 )}
               </div>
 

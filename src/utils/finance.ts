@@ -1,4 +1,116 @@
-import { FireFacts } from '../types';
+import { Account, AssetHolding, FireFacts, Liability, Transaction } from '../types';
+import { todayISO } from './format';
+
+export type FireOutcomeStatus = 'on_track' | 'tight' | 'shortfall';
+
+export function getFireOutcomeStatus(corpus: number, targetCorpus: number): FireOutcomeStatus {
+  if (targetCorpus <= 0) return 'on_track';
+  const ratio = corpus / targetCorpus;
+  if (ratio >= 1.0) return 'on_track';
+  if (ratio >= 0.85) return 'tight';
+  return 'shortfall';
+}
+
+export interface PortfolioSummary {
+  bankCashBalance: number;
+  standaloneAccountBalances: number;
+  creditCardDebt: number;
+  holdingsValue: number;
+  investedValue: number;
+  totalAssets: number;
+  totalLiabilities: number;
+  netWorth: number;
+  debtToAssetRatio: number | null;
+}
+
+/**
+ * Mirrors backend compute_portfolio_totals:
+ * includes active bank/wallet/cash account balances without double-counting
+ * accounts already mirrored as holdings (by accountId or lowercased name).
+ */
+export function computePortfolioSummary(
+  accounts: Account[],
+  assets: AssetHolding[],
+  liabilities: Liability[]
+): PortfolioSummary {
+  const linkedAccountIds = new Set(assets.map((a) => a.accountId).filter(Boolean));
+  const assetNames = new Set(assets.map((a) => a.name.trim().toLowerCase()));
+  const liabilityNames = new Set(liabilities.map((l) => l.name.trim().toLowerCase()));
+
+  const holdingsValue = assets.reduce((s, a) => s + a.currentValue, 0);
+  const investedValue = assets.reduce((s, a) => s + a.investedValue, 0);
+
+  let bankCashBalance = 0;
+  let standaloneAccountBalances = 0;
+  let creditCardDebt = 0;
+
+  for (const acc of accounts) {
+    const bal = acc.balance ?? 0;
+    const isCard = acc.type === 'credit_card';
+    if (!isCard && bal > 0) {
+      bankCashBalance += bal;
+    }
+    const nameKey = acc.name.trim().toLowerCase();
+    const mirrored = linkedAccountIds.has(acc.id) || assetNames.has(nameKey) || liabilityNames.has(nameKey);
+    if (isCard) {
+      if (!liabilityNames.has(nameKey) && bal < 0) {
+        creditCardDebt += Math.abs(bal);
+      }
+      continue;
+    }
+    if (!mirrored && bal > 0) {
+      standaloneAccountBalances += bal;
+    }
+  }
+
+  const totalAssets = holdingsValue + standaloneAccountBalances;
+  const totalLiabilities =
+    liabilities.reduce((s, l) => s + l.outstandingBalance, 0) + creditCardDebt;
+  const netWorth = totalAssets - totalLiabilities;
+  const debtToAssetRatio = totalAssets > 0 ? (totalLiabilities / totalAssets) * 100 : null;
+
+  return {
+    bankCashBalance,
+    standaloneAccountBalances,
+    creditCardDebt,
+    holdingsValue,
+    investedValue,
+    totalAssets,
+    totalLiabilities,
+    netWorth,
+    debtToAssetRatio,
+  };
+}
+
+/**
+ * Applies (direction=1) or reverses (direction=-1) a transaction's balance
+ * effect on linked accounts (opening_balance + income - expense + net_transfers).
+ */
+export function applyTxBalanceDelta(
+  accounts: Account[],
+  tx: Transaction,
+  direction: 1 | -1 = 1
+): Account[] {
+  const amt = tx.amount ?? 0;
+  if (!amt) return accounts;
+  return accounts.map((acc) => {
+    let delta = 0;
+    if (tx.type === 'income' && acc.id === tx.accountId) {
+      delta = amt * direction;
+    } else if (tx.type === 'expense' && acc.id === tx.accountId) {
+      delta = -amt * direction;
+    } else if (tx.type === 'transfer') {
+      if (acc.id === tx.accountId) delta -= amt * direction;
+      if (tx.toAccountId && acc.id === tx.toAccountId) delta += amt * direction;
+    }
+    if (delta === 0) return acc;
+    return {
+      ...acc,
+      balance: Number((acc.balance + delta).toFixed(2)),
+      lastUpdated: todayISO(),
+    };
+  });
+}
 
 export interface FirePoint {
   age: number;
@@ -85,7 +197,7 @@ export function runFireMonteCarlo(facts: FireFacts): FireSimulationResult {
   const yearlyBuckets: number[][] = Array.from({ length: totalYears + 1 }, () => []);
   let hitTargetCount = 0;
   let survivedCount = 0;
-  const baseYear = 2026;
+  const baseYear = new Date().getFullYear();
 
   for (let s = 0; s < sims; s++) {
     let corpus = facts.currentCorpus;
@@ -130,8 +242,8 @@ export function runFireMonteCarlo(facts: FireFacts): FireSimulationResult {
   const endPoint = fanSeries[fanSeries.length - 1];
 
   const depletionPoint = fanSeries.find((pt, idx) => idx > yearsToRetirement && pt.p10 <= 0);
-  const statusFor = (val: number): 'on_track' | 'tight' | 'shortfall' =>
-    val >= targetFireCorpus * 1.1 ? 'on_track' : val >= targetFireCorpus * 0.85 ? 'tight' : 'shortfall';
+  const statusFor = (val: number): FireOutcomeStatus =>
+    getFireOutcomeStatus(val, targetFireCorpus);
 
   return {
     successRate: Number(((hitTargetCount / sims) * 100).toFixed(1)),
@@ -268,7 +380,7 @@ export function parseIndianBankSms(raw: string): {
   }
 
   // Date extraction (DD-MM-YY or DD/MM/YYYY)
-  let date = '2026-12-27';
+  let date = todayISO();
   const dateMatch = text.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
   if (dateMatch) {
     const dd = dateMatch[1].padStart(2, '0');

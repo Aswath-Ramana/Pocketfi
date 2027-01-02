@@ -6,7 +6,9 @@ import { CalcSlug } from '../types';
 import { CalculatorWorkbench } from '../components/CalculatorWorkbench';
 import { Button, Card } from '../components/ui';
 import {
+  PublicLearnLessonDetail,
   PublicLearnLessonSummary,
+  fetchPublicLearnLesson,
   fetchPublicLearnLessons,
   trackPublicAnalyticsEvent,
 } from '../services/api/publicApi';
@@ -141,7 +143,17 @@ export function PublicLearnHubPage() {
   useEffect(() => {
     let active = true;
     void fetchPublicLearnLessons().then((res) => {
-      if (active && res.lessons.length > 0) setLessons(res.lessons);
+      if (!active || res.lessons.length === 0) return;
+      setLessons((prev) => {
+        const seen = new Set<string>();
+        const merged: PublicLearnLessonSummary[] = [];
+        for (const item of [...res.lessons, ...prev]) {
+          if (!item.slug || seen.has(item.slug)) continue;
+          seen.add(item.slug);
+          merged.push(item);
+        }
+        return merged;
+      });
     });
     return () => {
       active = false;
@@ -186,11 +198,39 @@ export function PublicLearnHubPage() {
 
 export function PublicArticleDetailPage({ slug }: { slug: string }) {
   const { navigate } = usePocketFi();
-  const article = PUBLIC_ARTICLES.find((a) => a.slug === slug);
+  const staticArticle = PUBLIC_ARTICLES.find((a) => a.slug === slug);
+  const [remoteArticle, setRemoteArticle] = useState<PublicLearnLessonDetail | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState(!staticArticle);
 
   useEffect(() => {
-    if (article) trackPublicAnalyticsEvent('learn_article_viewed', { slug });
-  }, [article, slug]);
+    if (staticArticle) {
+      setRemoteArticle(null);
+      setLoadingRemote(false);
+      trackPublicAnalyticsEvent('learn_article_viewed', { slug });
+      return;
+    }
+    let active = true;
+    setLoadingRemote(true);
+    void fetchPublicLearnLesson(slug).then((res) => {
+      if (!active) return;
+      setRemoteArticle(res);
+      setLoadingRemote(false);
+      if (res) trackPublicAnalyticsEvent('learn_article_viewed', { slug });
+    });
+    return () => {
+      active = false;
+    };
+  }, [staticArticle, slug]);
+
+  const article = staticArticle ?? remoteArticle;
+
+  if (loadingRemote) {
+    return (
+      <Card className="p-8 text-center space-y-3 max-w-lg mx-auto">
+        <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Loading guide…</div>
+      </Card>
+    );
+  }
 
   if (!article) {
     return (

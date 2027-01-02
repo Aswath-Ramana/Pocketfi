@@ -1,5 +1,6 @@
 import { authApi } from './api/authApi';
 import { BackendProfileDTO } from './api/contracts';
+import { runClerkSignOut } from './clerkSso';
 
 const PENDING_OTP_KEY = 'pocketfi.pending_otp.v1';
 const SESSION_MARKER_KEY = 'pocketfi.auth_session.v1';
@@ -85,6 +86,7 @@ export async function refreshSession(): Promise<boolean> {
 
 export async function logoutSession(): Promise<void> {
   await authApi.signOut();
+  await runClerkSignOut();
   clearAuthSession();
   clearPendingOtp();
 }

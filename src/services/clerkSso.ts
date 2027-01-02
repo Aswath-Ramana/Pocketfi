@@ -59,3 +59,18 @@ export const waitForClerkSession = async (
   }
   return null;
 };
+
+let clerkSignOutHook: (() => Promise<void>) | null = null;
+
+export function registerClerkSignOutHook(fn: (() => Promise<void>) | null): void {
+  clerkSignOutHook = fn;
+}
+
+export async function runClerkSignOut(): Promise<void> {
+  if (!clerkSignOutHook) return;
+  try {
+    await clerkSignOutHook();
+  } catch {
+    // Non-fatal: continue clearing PocketFi session
+  }
+}

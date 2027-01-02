@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Edit3, Plus, Trash2 } from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
 import { BudgetBucket, BudgetCategory, SubCategoryBudget } from '../types';
-import { formatINR, formatPercent, getMonthKey } from '../utils/format';
+import { currentMonthKey, formatINR, formatPercent, getMonthKey } from '../utils/format';
 import {
   Button,
   Card,
@@ -27,7 +27,7 @@ export function BudgetPage() {
     deleteBudget,
     pushToast,
   } = usePocketFi();
-  const [month, setMonth] = useState('2026-12');
+  const [month, setMonth] = useState(() => currentMonthKey());
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ bg_3: true });
   const [editing, setEditing] = useState<Partial<BudgetCategory> | null>(null);
   const [delItem, setDelItem] = useState<BudgetCategory | null>(null);
@@ -109,7 +109,11 @@ export function BudgetPage() {
       >
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <KpiCard label="Total Budgeted" value={formatINR(totals.budgeted, { masked })} sublabel={`${state.budgets.length} categories`} />
+            <KpiCard
+              label="Total Budgeted"
+              value={formatINR(totals.budgeted, { masked })}
+              sublabel={`${state.budgets.length} ${state.budgets.length === 1 ? 'category' : 'categories'}`}
+            />
             <KpiCard
               label="Total Spent / Allocated"
               value={formatINR(totals.spent, { masked })}
@@ -432,7 +436,9 @@ function BudgetModal({
               }
             }}
           >
-            {state.categories.map((c) => (
+            {state.categories
+              .filter((c) => c.kind !== 'income')
+              .map((c) => (
               <option key={c.id} value={c.name}>
                 {c.name}
               </option>
@@ -465,8 +471,9 @@ function BudgetModal({
             <span className="font-semibold text-zinc-900 dark:text-zinc-100">Sub-Category Limits</span>
             <button
               type="button"
+              disabled={subsTotal <= 0}
               onClick={() => setLimit(String(subsTotal))}
-              className="font-mono text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+              className="font-mono text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer disabled:text-zinc-400 disabled:no-underline disabled:cursor-not-allowed"
             >
               Sum: {formatINR(subsTotal)} (Apply)
             </button>

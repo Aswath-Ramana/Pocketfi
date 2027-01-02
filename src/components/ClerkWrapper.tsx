@@ -3,6 +3,7 @@ import {
   AuthenticateWithRedirectCallback,
   ClerkProvider,
   useAuth,
+  useClerk,
   useSignIn,
 } from '@clerk/clerk-react';
 import { Loader2 } from 'lucide-react';
@@ -13,6 +14,7 @@ import {
   getSsoCallbackUrl,
   isSuspiciousOAuthCallback,
   isUsableClerkPublishableKey,
+  registerClerkSignOutHook,
   waitForClerkSession,
 } from '../services/clerkSso';
 
@@ -45,9 +47,21 @@ export function ClerkAppProvider({ children }: { children: React.ReactNode }) {
       {...clerkUrls}
       allowedRedirectOrigins={allowedRedirectOrigins}
     >
+      <ClerkSignOutBridge />
       {children}
     </ClerkProvider>
   );
+}
+
+function ClerkSignOutBridge() {
+  const { signOut } = useClerk();
+  useEffect(() => {
+    registerClerkSignOutHook(async () => {
+      await signOut();
+    });
+    return () => registerClerkSignOutHook(null);
+  }, [signOut]);
+  return null;
 }
 
 export const ClerkWrapper = ClerkAppProvider;
@@ -85,21 +99,42 @@ function ClerkGoogleButtonInner({
   onError: (msg: string) => void;
 }) {
   const { signIn, isLoaded } = useSignIn();
+  const { isSignedIn } = useAuth();
+  const { signOut } = useClerk();
   const [busy, setBusy] = useState(false);
 
   const startGoogleOAuth = async () => {
     if (!isLoaded || !signIn) return;
     setBusy(true);
-    try {
-      const callbackUrl = getSsoCallbackUrl();
-      await signIn.authenticateWithRedirect({
+    const callbackUrl = getSsoCallbackUrl();
+    const doRedirect = () =>
+      signIn.authenticateWithRedirect({
         strategy: 'oauth_google',
         redirectUrl: callbackUrl,
         redirectUrlComplete: callbackUrl,
       });
+
+    try {
+      // Clear any stale Clerk browser session so Google SSO doesn't fail with "already signed in"
+      if (isSignedIn) {
+        await signOut();
+      }
+      await doRedirect();
     } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/already signed in/i.test(msg)) {
+        try {
+          await signOut();
+          await doRedirect();
+          return;
+        } catch (retryErr) {
+          setBusy(false);
+          onError(retryErr instanceof Error ? retryErr.message : 'Could not start Google sign-in.');
+          return;
+        }
+      }
       setBusy(false);
-      onError(err instanceof Error ? err.message : 'Could not start Google sign-in.');
+      onError(msg || 'Could not start Google sign-in.');
     }
   };
 

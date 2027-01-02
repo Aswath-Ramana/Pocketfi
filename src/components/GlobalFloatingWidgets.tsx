@@ -307,7 +307,7 @@ export function QuickAssetModal({ open, onClose }: { open: boolean; onClose: () 
       avgCost: val / Math.max(0.01, Number(units) || 1),
       investedValue: val,
       currentValue: val,
-      snapshotDate: '2026-12-27',
+      snapshotDate: new Date().toISOString().slice(0, 10),
     });
     pushToast('Holding added', name.trim(), 'success');
     setName('');

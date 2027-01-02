@@ -65,26 +65,53 @@ export const billingEngagementApi = {
     });
   },
 
-  async sendArthurPrompt(prompt: string, _state?: PocketFiState): Promise<ArthurMessage> {
+  async sendArthurPrompt(
+    prompt: string,
+    _state?: PocketFiState
+  ): Promise<{
+    message: ArthurMessage;
+    usage?: { used?: number; limit?: number };
+  }> {
     const res = await apiRequest<{
       reply?: string;
+      response?: string;
       message?: string;
       summary?: string;
       highlights?: ArthurMessage['highlights'];
       proposals?: ArthurMessage['proposals'];
+      usage?: { used?: number; count?: number; limit?: number };
+      grounding?: { grounded?: boolean };
+      model_routing?: { route_tier?: string };
       id?: string;
+      timestamp?: string;
     }>('/ai/arthur-chat', {
       method: 'POST',
-      body: { message: prompt },
+      body: { prompt, user_message: prompt },
     });
-    const content = res.reply || res.message || res.summary || 'Arthur reviewed your financial context.';
-    return {
+    const content =
+      res.reply || res.response || res.message || res.summary || 'Arthur reviewed your financial context.';
+    const msg: ArthurMessage & {
+      grounding?: { grounded?: boolean };
+      model_routing?: { route_tier?: string };
+    } = {
       id: res.id || `art_${Date.now()}`,
       role: 'assistant',
       content,
       highlights: Array.isArray(res.highlights) ? res.highlights : undefined,
       proposals: Array.isArray(res.proposals) ? res.proposals : undefined,
-      timestamp: new Date().toISOString(),
+      timestamp: res.timestamp || new Date().toISOString(),
+      grounding: res.grounding,
+      model_routing: res.model_routing,
+    };
+    const usedVal = res.usage?.used ?? res.usage?.count;
+    return {
+      message: msg,
+      usage: res.usage
+        ? {
+            used: typeof usedVal === 'number' ? usedVal : undefined,
+            limit: typeof res.usage.limit === 'number' ? res.usage.limit : undefined,
+          }
+        : undefined,
     };
   },
 

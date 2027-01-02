@@ -19,7 +19,9 @@ import {
   formatINR,
   formatINRCompact,
   formatPercent,
+  todayISO,
 } from '../utils/format';
+import { computeEMI, computePortfolioSummary } from '../utils/finance';
 import {
   Button,
   Card,
@@ -87,9 +89,9 @@ export function AssetsPage() {
   const tab: AssetsTab =
     route.hash === 'liabilities'
       ? 'liabilities'
-      : route.hash === 'accounts'
-        ? 'accounts'
-        : 'assets';
+      : route.hash === 'assets'
+        ? 'assets'
+        : 'accounts';
   const masked = state.profile.privacyMasked;
 
   const [assetCategoryFilter, setAssetCategoryFilter] = useState<'all' | AssetCategory>('all');
@@ -99,17 +101,18 @@ export function AssetsPage() {
   const [liabilityModal, setLiabilityModal] = useState<Partial<Liability> | null>(null);
   const [confirmDel, setConfirmDel] = useState<{ kind: AssetsTab; id: string; label: string } | null>(null);
 
-  const totalAssets = useMemo(() => state.assets.reduce((s, a) => s + a.currentValue, 0), [state.assets]);
-  const totalBankCash = useMemo(
-    () => state.accounts.filter((a) => a.type === 'bank' || a.type === 'wallet').reduce((s, a) => s + a.balance, 0),
-    [state.accounts]
+  const portfolioSummary = useMemo(
+    () => computePortfolioSummary(state.accounts, state.assets, state.liabilities),
+    [state.accounts, state.assets, state.liabilities]
   );
-  const totalCardDebt = useMemo(
-    () => state.accounts.filter((a) => a.type === 'credit_card').reduce((s, a) => s + Math.abs(a.balance), 0),
-    [state.accounts]
-  );
-  const totalInvested = useMemo(() => state.assets.reduce((s, a) => s + a.investedValue, 0), [state.assets]);
-  const totalLiabilities = useMemo(() => state.liabilities.reduce((s, l) => s + l.outstandingBalance, 0), [state.liabilities]);
+  const totalAssets = portfolioSummary.totalAssets;
+  const totalHoldings = portfolioSummary.holdingsValue;
+  const totalBankCash = portfolioSummary.bankCashBalance;
+  const totalCardDebt = portfolioSummary.creditCardDebt;
+  const totalInvested = portfolioSummary.investedValue;
+  const totalLiabilities = portfolioSummary.totalLiabilities;
+  const netWorth = portfolioSummary.netWorth;
+  const debtToAssetRatio = portfolioSummary.debtToAssetRatio;
   const totalMonthlyEmi = useMemo(
     () => state.liabilities.filter((l) => l.type !== 'credit_card').reduce((s, l) => s + l.emi, 0),
     [state.liabilities]
@@ -157,9 +160,9 @@ export function AssetsPage() {
           <Button
             size="sm"
             onClick={() => {
-              if (tab === 'accounts') setAccountModal({ type: 'bank', lastUpdated: '2026-12-31', reconciled: false });
-              else if (tab === 'assets') setAssetModal({ category: 'mutual_fund', snapshotDate: '2026-12-27' });
-              else setLiabilityModal({ type: 'home_loan', nextDueDate: '2027-01-05' });
+              if (tab === 'accounts') setAccountModal({ type: 'bank', lastUpdated: todayISO(), reconciled: false });
+              else if (tab === 'assets') setAssetModal({ category: 'mutual_fund', snapshotDate: todayISO() });
+              else setLiabilityModal({ type: 'home_loan', nextDueDate: todayISO() });
             }}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -176,7 +179,7 @@ export function AssetsPage() {
           emptyTitle="No accounts added yet"
           emptyDescription="Add bank accounts, cash/wallets, credit cards, or investment accounts manually, or import a statement."
           emptyActionLabel="Add First Account"
-          onEmptyAction={() => setAccountModal({ type: 'bank', lastUpdated: '2026-12-31', reconciled: false })}
+          onEmptyAction={() => setAccountModal({ type: 'bank', lastUpdated: todayISO(), reconciled: false })}
           onRetry={() => setDataViewMode('ready')}
         >
           <div className="space-y-6">
@@ -248,7 +251,7 @@ export function AssetsPage() {
           emptyTitle="No holdings recorded yet"
           emptyDescription="Add mutual funds, direct stocks, FDs, EPF/PPF, gold, or property manually, or import a holdings CSV."
           emptyActionLabel="Add First Holding"
-          onEmptyAction={() => setAssetModal({ category: 'mutual_fund', snapshotDate: '2026-12-27' })}
+          onEmptyAction={() => setAssetModal({ category: 'mutual_fund', snapshotDate: todayISO() })}
           onRetry={() => setDataViewMode('ready')}
         >
           <div className="space-y-5">
@@ -258,20 +261,20 @@ export function AssetsPage() {
                 value={formatINR(totalAssets, { masked })}
                 delta={formatINRCompact(totalAssets, { masked })}
                 deltaTone="positive"
-                sublabel="current market value"
+                sublabel="holdings + bank/cash"
               />
               <KpiCard
                 label="Unrealized Gain"
-                value={formatINR(totalAssets - totalInvested, { showPlus: true, masked })}
-                delta={totalInvested > 0 ? formatPercent(((totalAssets - totalInvested) / totalInvested) * 100, { showPlus: true }) : '—'}
-                deltaTone={totalAssets - totalInvested >= 0 ? 'positive' : 'negative'}
+                value={formatINR(totalHoldings - totalInvested, { showPlus: true, masked })}
+                delta={totalInvested > 0 ? formatPercent(((totalHoldings - totalInvested) / totalInvested) * 100, { showPlus: true }) : '—'}
+                deltaTone={totalHoldings - totalInvested >= 0 ? 'positive' : 'negative'}
                 sublabel="vs invested cost"
               />
               <KpiCard
                 label="Net Worth"
-                value={formatINR(totalAssets - totalLiabilities, { masked })}
-                delta={`-${formatINRCompact(totalLiabilities, { masked })}`}
-                deltaTone="neutral"
+                value={formatINR(netWorth, { masked })}
+                delta={debtToAssetRatio !== null ? `${formatPercent(debtToAssetRatio)} debt ratio` : `-${formatINRCompact(totalLiabilities, { masked })}`}
+                deltaTone={netWorth >= 0 ? 'neutral' : 'negative'}
                 sublabel="liabilities deducted"
               />
             </div>
@@ -381,7 +384,7 @@ export function AssetsPage() {
                     onClick={() =>
                       setAssetModal({
                         category: assetCategoryFilter === 'all' ? 'mutual_fund' : assetCategoryFilter,
-                        snapshotDate: '2026-12-27',
+                        snapshotDate: todayISO(),
                         priceStatus: 'manual',
                       })
                     }
@@ -489,16 +492,21 @@ export function AssetsPage() {
           emptyTitle="Zero liabilities tracked"
           emptyDescription="Add home loans, car loans, personal loans, or card balances to calculate true net worth."
           emptyActionLabel="Add Liability"
-          onEmptyAction={() => setLiabilityModal({ type: 'home_loan', nextDueDate: '2027-01-05' })}
+          onEmptyAction={() => setLiabilityModal({ type: 'home_loan', nextDueDate: todayISO() })}
           onRetry={() => setDataViewMode('ready')}
         >
           <div className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <KpiCard
                 label="Total Outstanding"
                 value={formatINR(totalLiabilities, { masked })}
                 delta={`${state.liabilities.length} active`}
                 deltaTone="neutral"
+              />
+              <KpiCard
+                label="Debt-to-Asset Ratio"
+                value={debtToAssetRatio !== null ? formatPercent(debtToAssetRatio) : '—'}
+                sublabel="vs assets + bank/cash"
               />
               <KpiCard
                 label="Monthly Loan EMIs"
@@ -856,7 +864,7 @@ function AssetFormModal({
             avgCost: u > 0 ? Math.round((inv / u) * 100) / 100 : 0,
             investedValue: inv,
             currentValue: cur,
-            snapshotDate: initial?.snapshotDate ?? '2026-12-27',
+            snapshotDate: initial?.snapshotDate ?? todayISO(),
             priceSource: initial?.priceSource ?? 'Manual entry',
             pricedAt: initial?.pricedAt ?? new Date().toISOString(),
             priceStatus: initial?.priceStatus ?? 'manual',
@@ -889,6 +897,14 @@ function AssetFormModal({
             <Input type="number" value={current} onChange={(e) => setCurrent(e.target.value)} className="font-mono tabular-nums" required />
           </Field>
         </div>
+        {Number(units) > 0 && Number(invested) > 0 && (
+          <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+            Est. avg unit cost: {formatINR(Number(invested) / Math.max(0.01, Number(units)), { showDecimals: true })}
+            {Number(current) > 0
+              ? ` · Current NAV/price: ${formatINR(Number(current) / Math.max(0.01, Number(units)), { showDecimals: true })}`
+              : ''}
+          </p>
+        )}
         <Field label="Account">
           <Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             {state.accounts.map((a) => (
@@ -929,6 +945,15 @@ function LiabilityFormModal({
   const [rate, setRate] = useState('8.5');
   const [emi, setEmi] = useState('');
   const [tenure, setTenure] = useState('120');
+  const [dueDay, setDueDay] = useState('5');
+
+  const suggestedEmi = useMemo(() => {
+    const p = Number(balance) || Number(principal) || 0;
+    const r = Number(rate) || 0;
+    const t = Number(tenure) || 0;
+    if (p <= 0 || t <= 0) return 0;
+    return computeEMI(p, r, t);
+  }, [balance, principal, rate, tenure]);
 
   React.useEffect(() => {
     if (!initial) return;
@@ -940,7 +965,17 @@ function LiabilityFormModal({
     setRate(String(initial.interestRate ?? 8.5));
     setEmi(initial.emi ? String(initial.emi) : '');
     setTenure(String(initial.tenureMonthsRemaining ?? 120));
+    const dayPart = initial.nextDueDate ? Number(initial.nextDueDate.slice(8, 10)) : 5;
+    setDueDay(String(Number.isFinite(dayPart) && dayPart >= 1 && dayPart <= 28 ? dayPart : 5));
   }, [initial]);
+
+  const computeNextDueDate = (dayRaw: string): string => {
+    const day = Math.max(1, Math.min(28, Number(dayRaw) || 5));
+    const now = new Date();
+    const y = now.getDate() >= day ? (now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()) : now.getFullYear();
+    const m = now.getDate() >= day ? ((now.getMonth() + 1) % 12) + 1 : now.getMonth() + 1;
+    return `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  };
 
   return (
     <Modal open={Boolean(initial)} onClose={onClose} title={initial?.id ? 'Edit Liability' : 'Add Liability'}>
@@ -959,7 +994,7 @@ function LiabilityFormModal({
             interestRate: Number(rate) || 0,
             emi: Number(emi) || 0,
             tenureMonthsRemaining: Math.max(1, Number(tenure) || 1),
-            nextDueDate: initial?.nextDueDate ?? '2027-01-05',
+            nextDueDate: computeNextDueDate(dueDay),
           });
         }}
       >
@@ -993,14 +1028,29 @@ function LiabilityFormModal({
             <Input type="number" value={balance} onChange={(e) => setBalance(e.target.value)} className="font-mono tabular-nums" required />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <Field label="Monthly EMI (₹)">
             <Input type="number" value={emi} onChange={(e) => setEmi(e.target.value)} className="font-mono tabular-nums" />
           </Field>
-          <Field label="Remaining Tenure (months)">
+          <Field label="Tenure (months)">
             <Input type="number" value={tenure} onChange={(e) => setTenure(e.target.value)} className="font-mono tabular-nums" />
           </Field>
+          <Field label="Due Day (1–28)">
+            <Input type="number" min={1} max={28} value={dueDay} onChange={(e) => setDueDay(e.target.value)} className="font-mono tabular-nums" />
+          </Field>
         </div>
+        {suggestedEmi > 0 && type !== 'credit_card' && (
+          <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="font-mono">Est. EMI from balance/rate/tenure: {formatINR(suggestedEmi)}/mo</span>
+            <button
+              type="button"
+              onClick={() => setEmi(String(suggestedEmi))}
+              className="text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+            >
+              Use estimate
+            </button>
+          </div>
+        )}
         <div className="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
           <Button variant="secondary" onClick={onClose}>
             Cancel

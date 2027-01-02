@@ -11,7 +11,7 @@ import {
   TextSize,
   ThemeMode,
 } from '../types';
-import { formatDateShort, formatINR } from '../utils/format';
+import { formatDateShort, formatINR, todayISO } from '../utils/format';
 import { authApi } from '../services/api/authApi';
 import {
   Button,
@@ -91,7 +91,8 @@ export function SettingsPage() {
     personalized_insights: state.profile.consents.analyticsOptIn,
   });
 
-  const isPro = state.profile.planTier === 'pro';
+  const backendTier = (billingStatus?.plan_tier ?? '').toLowerCase();
+  const isPro = state.profile.planTier === 'pro' || (backendTier !== '' && backendTier !== 'free');
 
   useEffect(() => {
     setProSubTab('overview');
@@ -108,7 +109,14 @@ export function SettingsPage() {
     let cancelled = false;
     Promise.allSettled([fetchBillingStatus(), fetchBillingManage()]).then(([statusRes, manageRes]) => {
       if (cancelled) return;
-      if (statusRes.status === 'fulfilled') setBillingStatus(statusRes.value);
+      if (statusRes.status === 'fulfilled') {
+        setBillingStatus(statusRes.value);
+        const tier = (statusRes.value?.plan_tier ?? '').toLowerCase();
+        const normalized: 'free' | 'pro' = tier && tier !== 'free' ? 'pro' : 'free';
+        if (normalized !== state.profile.planTier) {
+          updateProfile({ planTier: normalized });
+        }
+      }
       if (manageRes.status === 'fulfilled') setBillingManage(manageRes.value);
     });
     return () => {
@@ -121,7 +129,7 @@ export function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'pocketfi_export_2026-12-27.json';
+    a.download = `pocketfi_export_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     pushToast('Export downloaded', 'JSON backup saved locally.', 'success');
@@ -183,11 +191,16 @@ export function SettingsPage() {
         {/* 1. PROFILE */}
         {tab === 'profile' && (
           <Card className="p-5 sm:p-6 space-y-5">
-            <div>
-              <h2 className="text-base font-semibold">Profile & Preferences</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Manage account details, currency display, text size, and notifications.
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Profile & Preferences</h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Manage account details, currency display, text size, and notifications.
+                </p>
+              </div>
+              <span className="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/60">
+                Auto-saved
+              </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Full Name">
@@ -634,13 +647,21 @@ export function SettingsPage() {
           <Card className="overflow-hidden">
             <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
               <h2 className="text-sm font-semibold">Recurring Entries</h2>
-              <Button size="sm" onClick={() => setRecModal({ type: 'expense', frequency: 'monthly', active: true, nextDate: '2027-01-01' })}>
+              <Button size="sm" onClick={() => setRecModal({ type: 'expense', frequency: 'monthly', active: true, nextDate: todayISO() })}>
                 <Plus className="h-3.5 w-3.5" />
                 Add Recurring
               </Button>
             </div>
             <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {state.recurring.map((r) => (
+              {state.recurring.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <div className="text-sm font-medium text-zinc-800 dark:text-zinc-200">No recurring entries yet</div>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                    Add monthly rent, SIPs, EMIs, or salary to keep cashflow forecasts accurate.
+                  </p>
+                </div>
+              ) : (
+                state.recurring.map((r) => (
                 <div key={r.id} className="px-5 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-medium truncate">{r.name}</div>
@@ -668,7 +689,8 @@ export function SettingsPage() {
                     </button>
                   </div>
                 </div>
-              ))}
+              ))
+              )}
             </div>
           </Card>
         )}
@@ -704,7 +726,7 @@ export function SettingsPage() {
                           <div className="text-sm font-medium truncate">{c.name}</div>
                           <div className="text-xs text-zinc-500 capitalize">
                             {c.kind}
-                            {c.bucket ? ` · ${c.bucket}` : ''} · {c.subCategories.length} sub-categories
+                            {c.bucket ? ` · ${c.bucket}` : ''} · {c.subCategories.length} {c.subCategories.length === 1 ? 'sub-category' : 'sub-categories'}
                           </div>
                         </div>
                       </button>
@@ -820,7 +842,15 @@ export function SettingsPage() {
               </Button>
             </div>
             <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {state.exemptRules.map((r) => (
+              {state.exemptRules.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <div className="text-sm font-medium text-zinc-800 dark:text-zinc-200">No exempt rules yet</div>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                    Exclude self-transfers, reimbursements, or card bill payments from spending reports.
+                  </p>
+                </div>
+              ) : (
+                state.exemptRules.map((r) => (
                 <div key={r.id} className="px-5 py-3 flex items-center justify-between gap-3">
                   <div>
                     <div className="text-sm font-medium">{r.name}</div>
@@ -845,7 +875,8 @@ export function SettingsPage() {
                     </button>
                   </div>
                 </div>
-              ))}
+              ))
+              )}
             </div>
           </Card>
         )}

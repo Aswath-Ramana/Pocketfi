@@ -3,6 +3,7 @@ import { MessageSquareText } from 'lucide-react';
 import { Transaction, TransactionType } from '../types';
 import { SAMPLE_SMS } from '../mocks/seedData';
 import { usePocketFi } from '../store/PocketFiContext';
+import { todayISO } from '../utils/format';
 import { parseIndianBankSms } from '../utils/finance';
 import { formatINR } from '../utils/format';
 import { Button, Field, Input, Modal, Select, Textarea } from './ui';
@@ -125,7 +126,7 @@ export function TransactionModal({
   const { state, upsertTransaction, pushToast } = usePocketFi();
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState('2026-12-27');
+  const [date, setDate] = useState(() => todayISO());
   const [merchant, setMerchant] = useState('');
   const [category, setCategory] = useState('Food');
   const [subCategory, setSubCategory] = useState('Groceries');
@@ -160,7 +161,7 @@ export function TransactionModal({
     const nextType = initial?.type ?? 'expense';
     setType(nextType);
     setAmount(initial?.amount ? String(initial.amount) : '');
-    setDate(initial?.date ?? '2026-12-27');
+    setDate(initial?.date ?? todayISO());
     setMerchant(initial?.merchant ?? '');
 
     const matchingCats = state.categories.filter((c) =>
@@ -312,7 +313,7 @@ export function TransactionModal({
             <Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
               {state.accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} ({a.maskedNumber})
+                  {a.maskedNumber?.trim() ? `${a.name} (${a.maskedNumber.trim()})` : a.name}
                 </option>
               ))}
             </Select>
@@ -322,7 +323,7 @@ export function TransactionModal({
               <Select value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>
                 {state.accounts.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} ({a.maskedNumber})
+                    {a.maskedNumber?.trim() ? `${a.name} (${a.maskedNumber.trim()})` : a.name}
                   </option>
                 ))}
               </Select>

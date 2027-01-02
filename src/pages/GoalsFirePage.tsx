@@ -12,7 +12,7 @@ import {
 import { ChevronDown, ChevronUp, Edit3, Plus, Trash2 } from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
 import { AssetCategory, Goal, GoalsTab } from '../types';
-import { computeRequiredMonthlySIP, runFireMonteCarlo } from '../utils/finance';
+import { computePortfolioSummary, computeRequiredMonthlySIP, getFireOutcomeStatus, runFireMonteCarlo } from '../utils/finance';
 import {
   ASSET_CATEGORY_LABELS,
   formatDateShort,
@@ -53,8 +53,53 @@ export function GoalsFirePage() {
   const [goalModal, setGoalModal] = useState<Partial<Goal> | null>(null);
   const [delGoal, setDelGoal] = useState<Goal | null>(null);
   const [expandedOutcome, setExpandedOutcome] = useState<string | null>('Most Likely Path');
+  const [scaleMode, setScaleMode] = useState<'capped' | 'log'>('capped');
 
-  const simulation = useMemo(() => runFireMonteCarlo(state.fireFacts), [state.fireFacts]);
+  const portfolio = useMemo(
+    () => computePortfolioSummary(state.accounts, state.assets, state.liabilities),
+    [state.accounts, state.assets, state.liabilities]
+  );
+  const hasUserPortfolioData = portfolio.totalAssets > 0 || state.transactions.length > 0;
+  const effectiveFireFacts = useMemo(() => {
+    const usePortfolioCorpus = state.fireFacts.currentCorpus === 0 && portfolio.totalAssets > 0;
+    const avgExpenseFromTx = (() => {
+      const expTxs = state.transactions.filter((t) => t.type === 'expense' && !t.exempt);
+      if (expTxs.length === 0) return 0;
+      const total = expTxs.reduce((s, t) => s + t.amount, 0);
+      const months = Math.max(1, new Set(expTxs.map((t) => t.date.slice(0, 7))).size);
+      return Math.round(total / months);
+    })();
+    const useTxExpense = state.fireFacts.monthlyExpenses === 0 && avgExpenseFromTx > 0;
+    return {
+      ...state.fireFacts,
+      currentCorpus: usePortfolioCorpus ? Math.round(portfolio.totalAssets) : state.fireFacts.currentCorpus,
+      monthlyExpenses: useTxExpense ? avgExpenseFromTx : state.fireFacts.monthlyExpenses,
+    };
+  }, [state.fireFacts, portfolio.totalAssets, state.transactions]);
+
+  const simulation = useMemo(() => runFireMonteCarlo(effectiveFireFacts), [effectiveFireFacts]);
+
+  const yMaxP90 = useMemo(() => {
+    const maxP90 = Math.max(...simulation.fanSeries.map((pt) => pt.p90), simulation.targetFireCorpus, 1);
+    return Math.ceil(maxP90 * 1.1);
+  }, [simulation.fanSeries, simulation.targetFireCorpus]);
+
+  const chartData = useMemo(() => {
+    if (scaleMode === 'log') {
+      return simulation.fanSeries.map((pt) => ({
+        ...pt,
+        p10: Math.max(1000, pt.p10),
+        p50: Math.max(1000, pt.p50),
+        p90: Math.max(1000, pt.p90),
+      }));
+    }
+    return simulation.fanSeries;
+  }, [simulation.fanSeries, scaleMode]);
+
+  const medianOutcomeStatus = getFireOutcomeStatus(
+    simulation.projectedMedianAtRetirement,
+    simulation.targetFireCorpus
+  );
 
   const investmentAlloc = useMemo(() => {
     const liquidCats: AssetCategory[] = ['equity', 'mutual_fund', 'debt', 'fd', 'gold', 'epf_ppf', 'cash'];
@@ -79,7 +124,7 @@ export function GoalsFirePage() {
   const totalGoalSaved = useMemo(() => state.goals.reduce((s, g) => s + g.currentSaved, 0), [state.goals]);
 
   return (
-    <div className="space-y-[var(--section-gap,1.5rem)]">
+    <div className="space-y-[var(--section-gap,1.5rem)] pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <SegmentedTabs<GoalsTab>
           tabs={[
@@ -252,14 +297,18 @@ export function GoalsFirePage() {
                 label="Median Projected Corpus"
                 value={formatINRCompact(simulation.projectedMedianAtRetirement, { masked })}
                 delta={
-                  simulation.projectedMedianAtRetirement >= simulation.targetFireCorpus
+                  medianOutcomeStatus === 'on_track'
                     ? 'Above target'
-                    : 'Shortfall'
+                    : medianOutcomeStatus === 'tight'
+                      ? 'Tight'
+                      : 'Shortfall'
                 }
                 deltaTone={
-                  simulation.projectedMedianAtRetirement >= simulation.targetFireCorpus
+                  medianOutcomeStatus === 'on_track'
                     ? 'positive'
-                    : 'negative'
+                    : medianOutcomeStatus === 'tight'
+                      ? 'neutral'
+                      : 'negative'
                 }
                 sublabel={`in ${simulation.yearsToRetirement} yrs`}
               />
@@ -377,20 +426,53 @@ export function GoalsFirePage() {
                 <Card className="p-[var(--card-pad,1.25rem)]">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
+                    <div className="flex items-center gap-2">
                       <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         Monte Carlo Portfolio Projection Fan
                       </h2>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Conservative (P10) · Most Likely (P50) · Optimistic (P90)
-                      </p>
+                      {!hasUserPortfolioData && (
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60">
+                          Sample assumptions
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Conservative (P10) · Most Likely (P50) · Optimistic (P90)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setScaleMode('capped')}
+                        className={`px-2 py-1 cursor-pointer ${
+                          scaleMode === 'capped'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400'
+                        }`}
+                      >
+                        P90 Cap
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setScaleMode('log')}
+                        className={`px-2 py-1 cursor-pointer ${
+                          scaleMode === 'log'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400'
+                        }`}
+                      >
+                        Log
+                      </button>
                     </div>
                     <span className="font-mono tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
                       {state.fireFacts.simulationCount} simulated paths
                     </span>
                   </div>
+                  </div>
                   <div className="h-[320px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={simulation.fanSeries} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
+                      <AreaChart data={chartData} margin={{ top: 20, right: 16, left: 16, bottom: 4 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
                         <XAxis
                           dataKey="age"
@@ -400,11 +482,14 @@ export function GoalsFirePage() {
                           tickLine={false}
                         />
                         <YAxis
-                          tick={{ fontSize: 11, fill: '#71717a' }}
+                          scale={scaleMode === 'log' ? 'log' : 'linear'}
+                          domain={scaleMode === 'log' ? ['auto', 'auto'] : [0, yMaxP90]}
+                          allowDataOverflow={scaleMode === 'capped'}
+                          tick={{ fontSize: 11, fill: '#71717a', style: { whiteSpace: 'nowrap' } }}
                           tickFormatter={(v) => (masked ? '••' : formatINRCompact(v))}
                           axisLine={false}
                           tickLine={false}
-                          width={64}
+                          width={84}
                         />
                         <Tooltip
                           labelFormatter={(age) => `Age ${age}`}
@@ -698,7 +783,15 @@ function TargetAllocationDriftCard({
       .sort((a, b) => Math.abs(b.drift) - Math.abs(a.drift));
   }, [rows, targets]);
 
-  const warnings = useMemo(() => driftRows.filter((r) => r.current > 35), [driftRows]);
+  const hasHoldings = useMemo(
+    () => rows.reduce((sum, r) => sum + (Number.isFinite(r.value) ? r.value : 0), 0) > 0,
+    [rows]
+  );
+
+  const warnings = useMemo(
+    () => (hasHoldings ? driftRows.filter((r) => r.current > 35) : []),
+    [driftRows, hasHoldings]
+  );
   const totalTarget = useMemo(
     () => Object.values(targets).reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0),
     [targets]
@@ -725,6 +818,12 @@ function TargetAllocationDriftCard({
           Target Sum: {formatPercent(totalTarget)}
         </span>
       </div>
+
+      {!hasHoldings && (
+        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 px-3 py-2 text-xs text-zinc-500 dark:text-zinc-400">
+          Add investments in Portfolio to see live allocation drift against your target weights.
+        </div>
+      )}
 
       {warnings.length > 0 && (
         <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
@@ -767,14 +866,14 @@ function TargetAllocationDriftCard({
                 </td>
                 <td
                   className={`py-2 pl-3 text-right font-mono tabular-nums font-medium ${
-                    Math.abs(r.drift) < 0.5
+                    !hasHoldings || Math.abs(r.drift) < 0.5
                       ? 'text-zinc-500 dark:text-zinc-400'
                       : r.drift > 0
                         ? 'text-amber-600 dark:text-amber-400'
                         : 'text-sky-600 dark:text-sky-400'
                   }`}
                 >
-                  {r.drift > 0 ? `+${r.drift.toFixed(1)}` : r.drift.toFixed(1)}
+                  {!hasHoldings ? '—' : r.drift > 0 ? `+${r.drift.toFixed(1)}` : r.drift.toFixed(1)}
                 </td>
               </tr>
             ))}
