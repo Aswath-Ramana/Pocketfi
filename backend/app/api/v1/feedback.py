@@ -6,7 +6,8 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.core.admin_auth import check_admin
+from datetime import datetime, timezone
+from app.core.admin_auth import add_business_days, check_admin, record_admin_audit, require_admin
 from app.models.user import SupportTicket, Profile
 from app.services.email import send_email
 
@@ -82,6 +83,8 @@ class TicketCreateRequest(BaseModel):
     subject: str
     category: Optional[str] = "General"
     message: str
+    ticket_type: Optional[str] = None
+    priority: Optional[str] = None
 
 class AdminReplyRequest(BaseModel):
     reply_message: str
@@ -97,15 +100,32 @@ def create_support_ticket(
 
     user_name = prof.name if prof else current_user.get("name", "Valued User")
     user_email = prof.email if prof else current_user.get("email", "user@pocketfi.local")
+    cat = (payload.category or "General").strip()
+    inferred_type = (payload.ticket_type or "").strip().lower()
+    if inferred_type not in ("support", "feedback", "dpdp_grievance"):
+        if "dpdp" in cat.lower() or "privacy" in cat.lower() or "grievance" in cat.lower() or "erasure" in cat.lower():
+            inferred_type = "dpdp_grievance"
+        elif "feedback" in cat.lower() or "feature" in cat.lower() or "suggestion" in cat.lower():
+            inferred_type = "feedback"
+        else:
+            inferred_type = "support"
+    priority = (payload.priority or ("P0" if inferred_type == "dpdp_grievance" else "P2")).upper()
+    if priority not in ("P0", "P1", "P2", "P3"):
+        priority = "P2"
+    sla_days = 7 if inferred_type == "dpdp_grievance" else (2 if inferred_type == "support" else 5)
+    sla_due = add_business_days(datetime.now(timezone.utc), sla_days)
 
     ticket = SupportTicket(
         user_id=user_id,
         user_name=user_name,
         user_email=user_email,
-        category=payload.category or "General",
+        category=cat,
         subject=payload.subject,
         message=payload.message,
-        status="open"
+        status="open",
+        ticket_type=inferred_type,
+        priority=priority,
+        sla_due_at=sla_due,
     )
     db.add(ticket)
     db.commit()
@@ -156,10 +176,9 @@ def list_user_tickets(
 def admin_list_all_tickets(
     limit: int = Query(200, ge=1, le=500),
     offset: int = Query(0, ge=0),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    check_admin(current_user)
     total_tickets = int(db.query(func.count(SupportTicket.id)).scalar() or 0)
     open_tickets = int(
         db.query(func.count(SupportTicket.id)).filter(SupportTicket.status == "open").scalar() or 0
@@ -186,16 +205,23 @@ def admin_list_all_tickets(
 def admin_reply_ticket(
     ticket_id: str,
     payload: AdminReplyRequest,
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    check_admin(current_user)
     ticket = db.query(SupportTicket).filter(SupportTicket.id == ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Support Ticket not found")
 
     ticket.admin_response = payload.reply_message
     ticket.status = "replied"
+    record_admin_audit(
+        db,
+        admin_user=current_user,
+        action="SUPPORT_TICKET_REPLY",
+        target_type="support_ticket",
+        target_id=str(ticket.id),
+        diff_note={"reply_length": len(payload.reply_message or "")},
+    )
     db.commit()
     db.refresh(ticket)
 

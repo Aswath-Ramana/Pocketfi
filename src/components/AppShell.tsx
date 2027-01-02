@@ -38,6 +38,8 @@ import {
   MobileArthurWidget,
   OfflineSyncBanner,
 } from './GlobalFloatingWidgets';
+import { PinLockModal } from './PinLockModal';
+import { apiRequest } from '../services/api/client';
 
 interface NavEntry {
   label: string;
@@ -85,13 +87,7 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         label: 'Goals',
         path: '/app/goals',
         icon: Target,
-        match: (p) => p === '/app/goals',
-      },
-      {
-        label: 'FIRE Planner',
-        path: '/app/fire',
-        icon: Flame,
-        match: (p) => p === '/app/fire',
+        match: (p) => p === '/app/goals' || p === '/app/fire',
       },
     ],
   },
@@ -199,6 +195,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<'checkin' | 'notif' | 'profile' | null>(null);
   const headerRef = useRef<HTMLDivElement>(null);
+  const [pinEnabled, setPinEnabled] = useState(false);
+  const [pinLocked, setPinLocked] = useState(false);
+  const [pinTimeoutMs, setPinTimeoutMs] = useState<number>(() => {
+    try {
+      const raw = window.localStorage.getItem('pf_pin_timeout_ms');
+      return raw ? Number(raw) : 300_000;
+    } catch {
+      return 300_000;
+    }
+  });
+
+  // Shift+P global balance privacy toggle + PIN config sync
+  useEffect(() => {
+    const onShiftP = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      if (e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        togglePrivacyMask();
+      }
+    };
+    window.addEventListener('keydown', onShiftP);
+    return () => window.removeEventListener('keydown', onShiftP);
+  }, [togglePrivacyMask]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest<{ enabled: boolean }>('/auth/pin/status')
+      .then((res) => {
+        if (!cancelled) setPinEnabled(Boolean(res?.enabled));
+      })
+      .catch(() => {});
+    const onPinCfg = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ enabled?: boolean; timeoutMs?: number }>).detail;
+      if (typeof detail?.enabled === 'boolean') setPinEnabled(detail.enabled);
+      if (typeof detail?.timeoutMs === 'number') setPinTimeoutMs(detail.timeoutMs);
+    };
+    window.addEventListener('pocketfi:pin-config', onPinCfg);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('pocketfi:pin-config', onPinCfg);
+    };
+  }, []);
 
   useEffect(() => {
     if (commandOpen) {
@@ -276,6 +316,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { label: 'Arthur AI', path: '/app/arthur', icon: Sparkles },
     { label: 'Calculators', path: '/app/calculators', icon: Calculator },
     { label: 'Academy', path: '/app/learning', icon: GraduationCap },
+    { label: 'Help Center', path: '/app/help', icon: HelpCircle },
     { label: 'Statement Import', path: '/app/import', icon: FileUp },
     { label: 'Feedback', path: '/app/feedback', icon: MessageSquare },
     { label: 'Settings', path: '/app/settings', icon: Settings },
@@ -337,10 +378,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       type="button"
                       title={collapsed ? item.label : undefined}
                       onClick={() => navigate(item.path, item.hash ?? '')}
-                      className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium cursor-pointer whitespace-nowrap ${
                         active
                           ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-75'
                       } ${collapsed ? 'justify-center' : ''}`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -360,10 +401,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               title={collapsed ? 'Admin' : undefined}
               onClick={() => navigate('/app/admin')}
-              className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium cursor-pointer whitespace-nowrap ${
                 route.path === '/app/admin'
                   ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05] hover:text-zinc-900 dark:hover:text-zinc-100'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-75'
               } ${collapsed ? 'justify-center' : ''}`}
             >
               <Shield className="h-4 w-4 shrink-0" />
@@ -440,10 +481,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <button
               type="button"
-              aria-label={state.profile.privacyMasked ? 'Show balances' : 'Hide balances'}
-              title={state.profile.privacyMasked ? 'Show balances' : 'Mask balances'}
+              aria-label={state.profile.privacyMasked ? 'Show amounts (Shift+P)' : 'Hide amounts (Shift+P)'}
+              title={state.profile.privacyMasked ? 'Show amounts (Shift+P)' : 'Hide amounts (Shift+P)'}
               onClick={togglePrivacyMask}
-              className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
             >
               {state.profile.privacyMasked ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -686,6 +727,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <MobileArthurWidget />
+      <PinLockModal
+        isOpen={pinLocked}
+        mode="verify"
+        backgroundTimeoutMs={pinEnabled && pinTimeoutMs > 0 ? pinTimeoutMs : 0}
+        onTimeoutLock={() => {
+          if (pinEnabled && pinTimeoutMs > 0) setPinLocked(true);
+        }}
+        onSubmitPin={async (enteredPin) => {
+          try {
+            const res = await apiRequest<{ verified: boolean }>('/auth/pin/verify', {
+              method: 'POST',
+              body: { pin: enteredPin },
+            });
+            if (res?.verified) {
+              setPinLocked(false);
+              return true;
+            }
+            return false;
+          } catch {
+            return false;
+          }
+        }}
+      />
       <DesktopQuickActionsFab />
 
       {/* Mobile 5-slot sticky bottom bar */}

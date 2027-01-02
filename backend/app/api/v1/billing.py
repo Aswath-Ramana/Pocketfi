@@ -65,6 +65,7 @@ class CancelSubscriptionRequest(BaseModel):
 class CheckoutRequest(BaseModel):
     plan_id: str
     founder_code: str | None = None
+    promo_code: str | None = None
 
 
 class VerifyPaymentRequest(BaseModel):
@@ -237,6 +238,24 @@ def create_checkout(
 
     quote = resolve_checkout_amount(db, user_id, payload.plan_id)
     amount_due = float(quote["amount_due_inr"])
+    applied_promo = None
+    discount_inr = 0.0
+    if payload.promo_code and payload.promo_code.strip():
+        from app.services.promo_service import record_promo_redemption, validate_and_calculate_promo
+
+        try:
+            promo_res = validate_and_calculate_promo(
+                db,
+                code=payload.promo_code,
+                plan_id=payload.plan_id,
+                list_price_inr=amount_due,
+            )
+            applied_promo = promo_res["promo"]
+            discount_inr = float(promo_res["discount_inr"])
+            amount_due = float(promo_res["final_amount_inr"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     if amount_due <= 0:
         raise HTTPException(status_code=400, detail="Nothing due for this plan change.")
 
@@ -247,6 +266,18 @@ def create_checkout(
         amount_due,
         float(quote["credit_inr"]),
     )
+    if applied_promo is not None:
+        payment.promo_code = applied_promo.code
+        payment.discount_inr = discount_inr
+        record_promo_redemption(
+            db,
+            promo=applied_promo,
+            user_id=user_id,
+            plan_id=payload.plan_id,
+            payment_id=str(payment.id),
+            discount_inr=discount_inr,
+        )
+        db.commit()
 
     try:
         order = create_order(

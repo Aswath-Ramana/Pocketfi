@@ -106,6 +106,13 @@ class Settings(BaseSettings):
 
     ADMIN_EMAILS: str = ""
 
+    # Optional GCP Cloud Billing BigQuery Export (Admin Org Spendings sync)
+    GCP_BILLING_BIGQUERY_PROJECT: str = ""
+    GCP_BILLING_BIGQUERY_DATASET: str = ""
+    GCP_BILLING_BIGQUERY_TABLE: str = ""
+    GCP_BILLING_CURRENCY_TO_INR: float = 84.0
+    GCP_BILLING_SERVICE_ACCOUNT_JSON: str = ""
+
     SMTP_HOST: str = ""
     SMTP_PORT: int = 465
     SMTP_USER: str = ""

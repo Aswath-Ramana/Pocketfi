@@ -97,6 +97,18 @@ async def arthur_chat(
         result = await get_arthur_ai_response(llm_query, user_context)
     except HTTPException as exc:
         def _log_failure():
+            log_ai_usage(
+                db,
+                user_id=user_id,
+                scope="arthur_user",
+                provider="unknown",
+                model=None,
+                prompt_tokens=0,
+                completion_tokens=0,
+                latency_ms=0,
+                status="error",
+                error_code=f"HTTP_{exc.status_code}",
+            )
             audit = build_audit_record(
                 user_id=user_id,
                 pipeline_meta=pipeline_meta,
@@ -136,15 +148,17 @@ async def arthur_chat(
     reply_text = policy_result["sanitized_text"]
 
     def _log_success():
-        if token_usage.get("total_tokens"):
-            log_ai_usage(
-                db,
-                user_id=user_id,
-                scope="arthur_user",
-                model=result.get("model"),
-                prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
-                completion_tokens=int(token_usage.get("completion_tokens") or 0),
-            )
+        log_ai_usage(
+            db,
+            user_id=user_id,
+            scope="arthur_user",
+            provider=result.get("provider") or "groq",
+            model=result.get("model"),
+            prompt_tokens=int(token_usage.get("prompt_tokens") or 0),
+            completion_tokens=int(token_usage.get("completion_tokens") or 0),
+            latency_ms=int(result.get("latency_ms") or 0),
+            status="ok",
+        )
         audit = build_audit_record(
             user_id=user_id,
             pipeline_meta=pipeline_meta,
@@ -162,8 +176,7 @@ async def arthur_chat(
         )
         audit.pop("meta", None)
         db.add(ArthurAIAuditLog(**audit))
-        if not token_usage.get("total_tokens"):
-            db.commit()
+        db.commit()
 
     await run_in_threadpool(_log_success)
 

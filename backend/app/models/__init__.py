@@ -7,6 +7,7 @@ from app.models.user import (  # noqa: F401
     Profile,
     SupportTicket,
     SystemLog,
+    UserNotificationPreference,
     UserSubscription,
 )
 from app.models.finance import (  # noqa: F401
@@ -67,3 +68,11 @@ from app.models.pricing import AssetPriceCache  # noqa: F401
 from app.models.import_batches import ImportBatch  # noqa: F401
 from app.models.planning import AllocationTarget, GoalAssetAllocation  # noqa: F401
 from app.models.mcp import McpAccessLog, McpApiKey  # noqa: F401
+from app.models.admin_ops import (  # noqa: F401
+    AdminAuditLog,
+    OrgExpense,
+    PromoCode,
+    PromoRedemption,
+    SystemFeatureFlag,
+    TicketReply,
+)
