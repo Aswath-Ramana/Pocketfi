@@ -34,6 +34,7 @@ import {
   portfolioGoalsApi,
 } from '../services/api';
 import { bootstrapSession, logoutSession } from '../services/session';
+import { fetchBillingStatus } from '../services/billing';
 import { apiRequest, registerUnauthorizedHook } from '../services/api/client';
 import { ENDPOINTS } from '../services/api/endpoints';
 import { mapProfileFromApi } from '../services/api/mappers';
@@ -110,7 +111,8 @@ function parseLocationHash(): ParsedRoute {
   const [pathPart, anchorPart] = raw.split('#');
   const [cleanPathRaw, queryPart] = pathPart.split('?');
   const cleanPath = cleanPathRaw || '/';
-  const normalized = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+  const rawNormalized = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+  const normalized = rawNormalized === '/refund' ? '/refund-policy' : rawNormalized;
   const queryParams = queryPart ? new URLSearchParams(queryPart) : null;
   const queryTab = queryParams?.get('tab') ?? queryParams?.get('view') ?? '';
   const resolvedHash = anchorPart || queryTab;
@@ -381,6 +383,7 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
       recRes,
       exemptRes,
       fireRes,
+      billingRes,
     ] = await Promise.allSettled([
       ledgerAccountsApi.listAccounts(),
       ledgerAccountsApi.listTransactions(),
@@ -392,10 +395,28 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
       ledgerAccountsApi.listRecurring(),
       ledgerAccountsApi.listExemptRules(),
       portfolioGoalsApi.fetchFireFacts(),
+      fetchBillingStatus(),
     ]);
+
+    const billingVal = billingRes.status === 'fulfilled' ? billingRes.value : null;
+    const rawTier = (billingVal?.plan_tier ?? '').toLowerCase();
+    const syncedTier: 'free' | 'pro' | null = billingVal
+      ? rawTier && rawTier !== 'free'
+        ? 'pro'
+        : 'free'
+      : null;
+    const arthurMeter = (billingVal as unknown as { entitlements?: { meters?: { arthur_ai?: { used?: number; limit?: number } } } })
+      ?.entitlements?.meters?.arthur_ai;
 
     setState((s) => ({
       ...s,
+      profile: syncedTier ? { ...s.profile, planTier: syncedTier } : s.profile,
+      arthurQuotaUsed: typeof arthurMeter?.used === 'number' ? arthurMeter.used : s.arthurQuotaUsed,
+      arthurQuotaLimit: typeof arthurMeter?.limit === 'number' && arthurMeter.limit > 0
+        ? arthurMeter.limit
+        : syncedTier
+          ? getEntitlementsForTier(syncedTier).arthurMonthlyLimit
+          : s.arthurQuotaLimit,
       accounts: accRes.status === 'fulfilled' ? accRes.value : s.accounts,
       transactions: txRes.status === 'fulfilled' ? txRes.value : s.transactions,
       assets: assetRes.status === 'fulfilled' ? assetRes.value : s.assets,

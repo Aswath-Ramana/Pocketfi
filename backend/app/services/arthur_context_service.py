@@ -15,17 +15,14 @@ from app.services.cash_flow_rules import cash_flow_criteria
 PROMPT_VERSION = "2026.09.1"
 
 ARTHUR_DISCLAIMER = (
-    "\n\n*This is educational guidance, not professional advice.*\n\n---\n"
-    "**Disclaimer:** Arthur AI provides general financial education and personalized suggestions "
-    "based solely on your PocketFi profile data. This is not legal, tax, or investment advice. "
-    "Consult a qualified financial professional before making decisions."
+    "\n\n*Educational guidance only — not legal, tax, or SEBI-registered investment advice.*"
 )
 
 MAX_RECENT_TRANSACTIONS = 15
 MAX_BUDGET_LINES = 12
 MAX_GOAL_LINES = 8
-MAX_ACCOUNT_LINES = 10
-MAX_ARTHUR_CONTEXT_CHARS = 8000
+MAX_ACCOUNT_LINES = 50
+MAX_ARTHUR_CONTEXT_CHARS = 10000
 
 
 def _scrub_pii(text: str) -> str:

@@ -20,6 +20,7 @@ import { usePocketFi } from '../store/PocketFiContext';
 import { CalcSlug } from '../types';
 import { CalculatorWorkbench } from '../components/CalculatorWorkbench';
 import { Button, Card } from '../components/ui';
+import { formatDateShort } from '../utils/format';
 import {
   PublicLearnLessonDetail,
   PublicLearnLessonSummary,
@@ -292,7 +293,7 @@ export function PublicArticleDetailPage({ slug }: { slug: string }) {
           <span>·</span>
           <span>{article.readMinutes} min read</span>
           <span>·</span>
-          <span>Published {article.publishedAt}</span>
+          <span>Published {formatDateShort(article.publishedAt)}</span>
         </div>
         <h1 className="font-display text-3xl font-bold tracking-tight">{article.title}</h1>
         <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">{article.summary}</p>
@@ -308,14 +309,16 @@ export function PublicArticleDetailPage({ slug }: { slug: string }) {
         </Card>
       )}
 
-      <Card className="p-6 space-y-4">
-        <h2 className="text-base font-semibold">Key Takeaways</h2>
-        <ul className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed list-disc pl-5">
-          {article.keyPoints.map((point: string) => (
-            <li key={point}>{point}</li>
-          ))}
-        </ul>
-      </Card>
+      {article.keyPoints.length > 0 && (
+        <Card className="p-6 space-y-4">
+          <h2 className="text-base font-semibold">Key Takeaways</h2>
+          <ul className="space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed list-disc pl-5">
+            {article.keyPoints.map((point: string) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {article.example && (
         <Card className="p-5 space-y-1.5 bg-zinc-50 dark:bg-zinc-900/60">

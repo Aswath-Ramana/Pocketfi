@@ -89,7 +89,7 @@ def get_executive_summary(
     users_with_account = int(db.query(func.count(func.distinct(Account.user_id))).scalar() or 0)
     users_with_txn = int(db.query(func.count(func.distinct(Transaction.user_id))).scalar() or 0)
     users_with_ai = int(db.query(func.count(func.distinct(AIUsageLog.user_id))).scalar() or 0)
-    paid_users = int(db.query(func.count(func.distinct(Payment.user_id))).filter(Payment.status == "captured").scalar() or 0)
+    paid_users = int(overview["users"].get("premium", 0))
 
     funnel = [
         {"stage": "Signed Up", "count": total_users},

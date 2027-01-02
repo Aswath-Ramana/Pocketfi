@@ -511,21 +511,21 @@ export function SettingsPage() {
                   <UsageMeter
                     label="Arthur AI Quota"
                     used={state.arthurQuotaUsed}
-                    limit={entitlements.arthurMonthlyLimit}
+                    limit={isPro ? Math.max(entitlements.arthurMonthlyLimit, 500) : entitlements.arthurMonthlyLimit}
                   />
                 </div>
                 <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-2">
                   <UsageMeter
                     label="Budget Categories"
                     used={state.budgets.length}
-                    limit={entitlements.maxBudgetCategories}
+                    limit={isPro ? 999 : entitlements.maxBudgetCategories}
                   />
                 </div>
                 <div className="p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-2">
                   <UsageMeter
                     label="CSV/XLSX Imports"
                     used={state.imports.length}
-                    limit={entitlements.maxMonthlyImports}
+                    limit={isPro ? 999 : entitlements.maxMonthlyImports}
                   />
                 </div>
               </div>
