@@ -35,6 +35,7 @@ import {
 } from '../services/api';
 import { bootstrapSession, logoutSession } from '../services/session';
 import { fetchBillingStatus } from '../services/billing';
+import { trackEvent, trackVirtualPageView } from '../utils/analytics';
 import { apiRequest, registerUnauthorizedHook } from '../services/api/client';
 import { ENDPOINTS } from '../services/api/endpoints';
 import { mapProfileFromApi } from '../services/api/mappers';
@@ -516,7 +517,11 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
 
   // Sync hash routing (also listen to popstate to prevent Back-navigation lag/flash)
   useEffect(() => {
-    const onHash = () => setRoute(parseLocationHash());
+    trackVirtualPageView();
+    const onHash = () => {
+      setRoute(parseLocationHash());
+      trackVirtualPageView();
+    };
     window.addEventListener('hashchange', onHash);
     window.addEventListener('popstate', onHash);
     return () => {
@@ -954,6 +959,7 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
         ...s,
         arthurMessages: [...s.arthurMessages, userMsg],
       }));
+      trackEvent('arthur_prompt_sent');
 
       void billingEngagementApi
         .sendArthurPrompt(trimmed, current, tone)
