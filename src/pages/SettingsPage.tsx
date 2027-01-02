@@ -78,6 +78,7 @@ export function SettingsPage() {
   const [ruleModal, setRuleModal] = useState<Partial<ExemptRule> | null>(null);
 
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({ cat_food: true });
+  const [catKindFilter, setCatKindFilter] = useState<'all' | 'expense' | 'income' | 'investment'>('expense');
   const [inlineSubDraft, setInlineSubDraft] = useState<Record<string, string>>({});
   const [editingSub, setEditingSub] = useState<{ catId: string; index: number; value: string } | null>(null);
 
@@ -698,18 +699,41 @@ export function SettingsPage() {
         {/* 6. CATEGORIES (with Nested Sub-Category Add/Edit/Delete) */}
         {tab === 'categories' && (
           <Card className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <div>
-                <h2 className="text-sm font-semibold">Categories & Sub-Categories</h2>
-                <p className="text-xs text-zinc-500">Expand any parent category to add, rename, or remove sub-categories.</p>
+            <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold">Categories & Sub-Categories</h2>
+                  <p className="text-xs text-zinc-500">Expand any parent category to add, rename, or remove sub-categories.</p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    setCatModal({
+                      kind: catKindFilter === 'all' ? 'expense' : catKindFilter,
+                      bucket: 'wants',
+                      subCategories: [],
+                    })
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Category
+                </Button>
               </div>
-              <Button size="sm" onClick={() => setCatModal({ kind: 'expense', bucket: 'wants', subCategories: [] })}>
-                <Plus className="h-3.5 w-3.5" />
-                Add Category
-              </Button>
+              <SegmentedTabs<'expense' | 'income' | 'investment' | 'all'>
+                tabs={[
+                  { value: 'expense', label: 'Expense', count: state.categories.filter((c) => c.kind === 'expense').length },
+                  { value: 'income', label: 'Income', count: state.categories.filter((c) => c.kind === 'income').length },
+                  { value: 'investment', label: 'Investment', count: state.categories.filter((c) => c.kind === 'investment').length },
+                  { value: 'all', label: 'All', count: state.categories.length },
+                ]}
+                value={catKindFilter}
+                onChange={setCatKindFilter}
+              />
             </div>
             <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {state.categories.map((c) => {
+              {state.categories
+                .filter((c) => catKindFilter === 'all' || c.kind === catKindFilter)
+                .map((c) => {
                 const isOpen = Boolean(expandedCats[c.id]);
                 return (
                   <div key={c.id}>

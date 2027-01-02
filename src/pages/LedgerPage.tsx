@@ -107,6 +107,14 @@ export function LedgerPage() {
   const [chartStyle, setChartStyle] = useState<'stacked' | 'donut'>('stacked');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activeSubKey, setActiveSubKey] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState<10 | 20>(() => {
+    try {
+      return localStorage.getItem('pf_ledger_page_size') === '20' ? 20 : 10;
+    } catch {
+      return 10;
+    }
+  });
+  const [currentPage, setCurrentPage] = useState(1);
   const [modalTx, setModalTx] = useState<Partial<Transaction> | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [smsOpen, setSmsOpen] = useState(false);
@@ -172,6 +180,27 @@ export function LedgerPage() {
   const unreviewedTotalCount = useMemo(
     () => state.transactions.filter((t) => !reviewedTxIds.has(t.id)).length,
     [state.transactions, reviewedTxIds]
+  );
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [tab, period, categoryFilter, subCategoryFilter, accountFilter, search, pageSize]);
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('pf_ledger_page_size', String(pageSize));
+    } catch {
+      // Non-fatal
+    }
+  }, [pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStart = (safePage - 1) * pageSize;
+  const pageEnd = Math.min(pageStart + pageSize, filtered.length);
+  const pagedTransactions = useMemo(
+    () => filtered.slice(pageStart, pageStart + pageSize),
+    [filtered, pageStart, pageSize]
   );
 
   const summary = useMemo(() => {
@@ -328,14 +357,24 @@ export function LedgerPage() {
             className="pl-8"
           />
         </div>
-        <Select value={period} onChange={(e) => setPeriod(e.target.value)}>
-          <option value="ALL">All Periods</option>
-          {uniquePeriods.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </Select>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Input
+            type="month"
+            aria-label="Filter by month"
+            value={period === 'ALL' ? '' : period}
+            onChange={(e) => setPeriod(e.target.value || 'ALL')}
+            className="flex-1 min-w-0 font-mono text-xs"
+          />
+          {period !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => setPeriod('ALL')}
+              className="px-2 py-2 rounded-lg border border-zinc-200 dark:border-white/[0.1] text-[11px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06] whitespace-nowrap cursor-pointer shrink-0"
+            >
+              All
+            </button>
+          )}
+        </div>
         <Select
           value={categoryFilter}
           onChange={(e) => {
@@ -921,7 +960,7 @@ export function LedgerPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                        {filtered.slice(0, 60).map((t) => {
+                        {pagedTransactions.map((t) => {
                           const signed = t.type === 'expense' ? -t.amount : t.amount;
                           const isReviewed = reviewedTxIds.has(t.id);
                           return (
@@ -1009,7 +1048,7 @@ export function LedgerPage() {
 
                   {/* Mobile Stacked Cards */}
                   <div className="md:hidden divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {filtered.slice(0, 40).map((t) => {
+                    {pagedTransactions.map((t) => {
                       const signed = t.type === 'expense' ? -t.amount : t.amount;
                       return (
                         <div key={t.id} className="p-4 flex items-start justify-between gap-3">
@@ -1055,6 +1094,49 @@ export function LedgerPage() {
                         </div>
                       );
                     })}
+                  </div>
+
+                  {/* Pagination Footer */}
+                  <div className="px-4 py-3 border-t border-zinc-200 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-[#090d12]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-3 text-zinc-500 dark:text-zinc-400">
+                      <span className="font-mono pf-num">
+                        Showing <strong className="text-zinc-900 dark:text-zinc-100">{pageStart + 1}–{pageEnd}</strong> of{' '}
+                        <strong className="text-zinc-900 dark:text-zinc-100">{filtered.length}</strong>
+                      </span>
+                      <div className="inline-flex items-center gap-1.5">
+                        <span>Rows:</span>
+                        <Select
+                          aria-label="Rows per page"
+                          value={String(pageSize)}
+                          onChange={(e) => setPageSize(Number(e.target.value) === 20 ? 20 : 10)}
+                          className="h-7 py-0 text-xs w-[72px] font-mono"
+                        >
+                          <option value="10">10</option>
+                          <option value="20">20</option>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 self-end sm:self-auto">
+                      <span className="font-mono pf-num text-zinc-500 dark:text-zinc-400 mr-1">
+                        Page {safePage} / {totalPages}
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={safePage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      >
+                        Prev
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      >
+                        Next
+                      </Button>
+                    </div>
                   </div>
                 </>
               )}

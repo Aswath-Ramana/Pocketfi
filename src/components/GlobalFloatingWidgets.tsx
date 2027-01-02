@@ -88,17 +88,20 @@ export function MobileArthurWidget() {
     setDraft('');
   };
 
+  // Hide floating trigger on pages with bottom-right pagination controls (already hidden on /app/arthur)
+  const hideTrigger = route.path === '/app/ledger';
+
   return (
     <div className="lg:hidden">
       {/* Floating trigger above bottom bar */}
-      {!open && (
+      {!open && !hideTrigger && (
         <button
           type="button"
           aria-label="Open Arthur AI assistant"
           onClick={() => setOpen(true)}
-          className="fixed bottom-20 right-4 z-40 h-12 w-12 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-lg flex items-center justify-center cursor-pointer hover:opacity-95 transition-opacity"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] right-4 z-20 h-11 w-11 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center cursor-pointer hover:bg-emerald-500 transition-colors"
         >
-          <Sparkles className="h-5 w-5" />
+          <Sparkles className="h-4 w-4" />
         </button>
       )}
 

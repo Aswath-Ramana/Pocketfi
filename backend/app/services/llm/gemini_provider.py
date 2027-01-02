@@ -21,7 +21,6 @@ class GeminiProvider(LLMProvider):
         model = "gemini-2.0-flash"
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            f"?key={settings.GEMINI_API_KEY}"
         )
         payload = {
             "systemInstruction": {"parts": [{"text": system}]},
@@ -29,7 +28,12 @@ class GeminiProvider(LLMProvider):
             "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
         }
         start = time.time()
-        res = await post_with_retry(url, json=payload, max_attempts=2)
+        res = await post_with_retry(
+            url,
+            headers={"x-goog-api-key": settings.GEMINI_API_KEY, "Content-Type": "application/json"},
+            json=payload,
+            max_attempts=2,
+        )
         if res.status_code != 200:
             raise HTTPException(status_code=502, detail=f"Gemini provider failed: {_sanitize_error_message(res.text)}")
         data = res.json()

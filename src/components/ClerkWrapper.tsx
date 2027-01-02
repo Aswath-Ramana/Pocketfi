@@ -184,8 +184,8 @@ export function ClerkCallbackTokenBridge({
   if (isLoaded && !isSignedIn && !isSuspiciousOAuthCallback()) {
     return (
       <AuthenticateWithRedirectCallback
-        signInFallbackRedirectUrl="/app/sso/callback"
-        signUpFallbackRedirectUrl="/app/sso/callback"
+        signInFallbackRedirectUrl="/#/app/sso/callback"
+        signUpFallbackRedirectUrl="/#/app/sso/callback"
       />
     );
   }

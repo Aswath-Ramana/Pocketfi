@@ -680,7 +680,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Scrollable main page canvas */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 lg:px-6 pt-5 pb-24 lg:pb-10">
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 lg:px-6 pt-5 pb-32 lg:pb-10">
           {children}
         </main>
       </div>

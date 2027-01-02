@@ -100,6 +100,11 @@ const STATIC_VALID_PATHS = new Set<string>([
 function parseLocationHash(): ParsedRoute {
   const raw = window.location.hash.replace(/^#/, '');
   if (!raw) {
+    // Support OAuth/Clerk redirect callbacks that land on pathname /app/sso/callback without '#'
+    const pathname = (window.location.pathname || '').replace(/\/+$/, '');
+    if (pathname === '/app/sso/callback') {
+      return { path: '/app/sso/callback', hash: '' };
+    }
     return { path: '/', hash: '' };
   }
   const [pathPart, anchorPart] = raw.split('#');

@@ -20,7 +20,7 @@ export const appHashUrl = (hashPath: string): string => {
   return `${origin}/#${clean}`;
 };
 
-export const getSsoCallbackUrl = (): string => `${getAppOrigin()}/app/sso/callback`;
+export const getSsoCallbackUrl = (): string => `${getAppOrigin()}/#/app/sso/callback`;
 
 export const getClerkProviderUrls = () => ({
   signInUrl: appHashUrl('/app/login'),

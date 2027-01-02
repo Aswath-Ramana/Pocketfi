@@ -146,10 +146,48 @@ export function AssetsPage() {
   const allocationData = useMemo(() => {
     const map = new Map<string, number>();
     state.assets.forEach((a) => map.set(a.category, (map.get(a.category) ?? 0) + a.currentValue));
+    if (portfolioSummary.standaloneAccountBalances > 0) {
+      map.set('bank_cash', (map.get('bank_cash') ?? 0) + portfolioSummary.standaloneAccountBalances);
+    }
     return Array.from(map.entries())
-      .map(([cat, value]) => ({ name: ASSET_CATEGORY_LABELS[cat] ?? cat, cat, value }))
+      .map(([cat, value]) => ({
+        name: cat === 'bank_cash' ? 'Bank & Cash' : (ASSET_CATEGORY_LABELS[cat] ?? cat),
+        cat,
+        value,
+      }))
       .sort((a, b) => b.value - a.value);
-  }, [state.assets]);
+  }, [state.assets, portfolioSummary.standaloneAccountBalances]);
+
+  const unmirroredCardAccounts = useMemo(() => {
+    const liabNames = new Set(state.liabilities.map((l) => l.name.trim().toLowerCase()));
+    return state.accounts.filter(
+      (a) => a.type === 'credit_card' && a.balance < 0 && !liabNames.has(a.name.trim().toLowerCase())
+    );
+  }, [state.accounts, state.liabilities]);
+
+  const groupedLiabilities = useMemo(() => {
+    const map = new Map<
+      LiabilityType,
+      {
+        loans: Liability[];
+        cardAccounts: Account[];
+        total: number;
+      }
+    >();
+    for (const l of state.liabilities) {
+      const entry = map.get(l.type) ?? { loans: [], cardAccounts: [], total: 0 };
+      entry.loans.push(l);
+      entry.total += l.outstandingBalance;
+      map.set(l.type, entry);
+    }
+    for (const acc of unmirroredCardAccounts) {
+      const entry = map.get('credit_card') ?? { loans: [], cardAccounts: [], total: 0 };
+      entry.cardAccounts.push(acc);
+      entry.total += Math.abs(acc.balance);
+      map.set('credit_card', entry);
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1].total - a[1].total);
+  }, [state.liabilities, unmirroredCardAccounts]);
 
   const groupedAssets = useMemo(() => {
     const filtered =
@@ -455,7 +493,17 @@ export function AssetsPage() {
                 >
                   All ({state.assets.length})
                 </button>
-                {ALL_ASSET_CATEGORIES.map((cat) => {
+                {Array.from(
+                  new Set([
+                    ...ALL_ASSET_CATEGORIES,
+                    ...state.assets.map((a) => a.category),
+                  ])
+                )
+                  .filter((cat) => {
+                    const count = state.assets.filter((a) => a.category === cat).length;
+                    return count > 0 || assetCategoryFilter === cat;
+                  })
+                  .map((cat) => {
                   const count = state.assets.filter((a) => a.category === cat).length;
                   const active = assetCategoryFilter === cat;
                   return (
@@ -471,7 +519,7 @@ export function AssetsPage() {
                             : 'border-zinc-200/70 dark:border-zinc-800/70 text-zinc-400 dark:text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
                       }`}
                     >
-                      {ASSET_CATEGORY_LABELS[cat]}
+                      {ASSET_CATEGORY_LABELS[cat] ?? cat}
                       {count > 0 && (
                         <span className="ml-1 font-mono tabular-nums opacity-80">{count}</span>
                       )}
@@ -517,7 +565,7 @@ export function AssetsPage() {
                   <Card key={cat} className="overflow-hidden">
                     <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60">
                       <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                        {ASSET_CATEGORY_LABELS[cat]} · {items.length}
+                        {ASSET_CATEGORY_LABELS[cat] ?? cat} · {items.length}
                       </span>
                       <span className="font-mono tabular-nums text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                         {formatINR(catTotal, { masked })}
@@ -603,7 +651,7 @@ export function AssetsPage() {
       {tab === 'liabilities' && (
         <ViewStateGate
           mode={dataViewMode}
-          isEmpty={state.liabilities.length === 0}
+          isEmpty={state.liabilities.length === 0 && unmirroredCardAccounts.length === 0}
           emptyTitle="Zero liabilities tracked"
           emptyDescription="Add home loans, car loans, personal loans, or card balances to calculate true net worth."
           emptyActionLabel="Add Liability"
@@ -641,55 +689,97 @@ export function AssetsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {state.liabilities.map((l) => {
-                const repaidPct = l.principal > 0 ? Math.max(0, Math.min(100, ((l.principal - l.outstandingBalance) / l.principal) * 100)) : 0;
+            <div className="space-y-5">
+              {groupedLiabilities.map(([typeKey, group]) => {
+                const count = group.loans.length + group.cardAccounts.length;
                 return (
-                  <Card key={l.id} className="p-[var(--card-pad,1.25rem)] space-y-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{l.name}</h3>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                          {l.lender} · {LIABILITY_TYPE_LABELS[l.type]} · {l.interestRate}% APR
-                        </p>
+                  <div key={typeKey} className="space-y-2.5">
+                    <div className="flex items-center justify-between px-1">
+                      <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        {LIABILITY_TYPE_LABELS[typeKey] ?? typeKey}{' '}
+                        <span className="font-mono font-normal text-zinc-400">· {count}</span>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setLiabilityModal(l)}
-                          className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDel({ kind: 'liabilities', id: l.id, label: l.name })}
-                          className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                      <div className="font-mono pf-num text-xs font-semibold text-rose-600 dark:text-rose-400">
+                        {formatINR(group.total, { masked })}
                       </div>
                     </div>
 
-                    <div className="flex items-baseline justify-between">
-                      <span className="font-mono tabular-nums text-xl font-semibold text-zinc-900 dark:text-zinc-100">
-                        {formatINR(l.outstandingBalance, { masked })}
-                      </span>
-                      <span className="font-mono tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
-                        EMI {formatINR(l.emi, { masked })}
-                      </span>
-                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {group.loans.map((l) => {
+                        const repaidPct = l.principal > 0 ? Math.max(0, Math.min(100, ((l.principal - l.outstandingBalance) / l.principal) * 100)) : 0;
+                        return (
+                          <Card key={l.id} className="p-[var(--card-pad,1.25rem)] space-y-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{l.name}</h3>
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                  {l.lender} · {LIABILITY_TYPE_LABELS[l.type]} · {l.interestRate}% APR
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setLiabilityModal(l)}
+                                  className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDel({ kind: 'liabilities', id: l.id, label: l.name })}
+                                  className="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
 
-                    <div className="space-y-1">
-                      <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                        <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${repaidPct}%` }} />
-                      </div>
-                      <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
-                        <span className="font-mono tabular-nums">{Math.round(repaidPct)}% repaid</span>
-                        <span>{l.tenureMonthsRemaining} mo left · Due {formatDateShort(l.nextDueDate)}</span>
-                      </div>
+                            <div className="flex items-baseline justify-between">
+                              <span className="font-mono pf-num text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+                                {formatINR(l.outstandingBalance, { masked })}
+                              </span>
+                              <span className="font-mono pf-num text-xs text-zinc-500 dark:text-zinc-400">
+                                EMI {formatINR(l.emi, { masked })}
+                              </span>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                                <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${repaidPct}%` }} />
+                              </div>
+                              <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+                                <span className="font-mono pf-num">{Math.round(repaidPct)}% repaid</span>
+                                <span>{l.tenureMonthsRemaining} mo left · Due {formatDateShort(l.nextDueDate)}</span>
+                              </div>
+                            </div>
+                          </Card>
+                        );
+                      })}
+
+                      {group.cardAccounts.map((acc) => (
+                        <Card key={`card_acc_${acc.id}`} className="p-[var(--card-pad,1.25rem)] space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{acc.name}</h3>
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                {acc.institution || 'Card'} · Linked from Accounts
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => navigate('/app/assets', 'accounts')}
+                              className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer shrink-0"
+                            >
+                              Edit in Accounts
+                            </button>
+                          </div>
+                          <div className="font-mono pf-num text-xl font-semibold text-rose-600 dark:text-rose-400">
+                            {formatINR(Math.abs(acc.balance), { masked })}
+                          </div>
+                        </Card>
+                      ))}
                     </div>
-                  </Card>
+                  </div>
                 );
               })}
             </div>
@@ -702,7 +792,7 @@ export function AssetsPage() {
         open={Boolean(snapshotAsset)}
         onClose={() => setSnapshotAsset(null)}
         title={snapshotAsset?.name ?? 'Holding Snapshot'}
-        description={snapshotAsset ? `${ASSET_CATEGORY_LABELS[snapshotAsset.category]} · ${snapshotAsset.symbol ?? 'Manual Holding'}` : ''}
+        description={snapshotAsset ? `${ASSET_CATEGORY_LABELS[snapshotAsset.category] ?? snapshotAsset.category} · ${snapshotAsset.symbol ?? 'Manual Holding'}` : ''}
       >
         {snapshotAsset && (
           <div className="space-y-4 text-sm">
@@ -822,27 +912,46 @@ function AccountFormModal({
   onSave: (a: Account) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? '');
+  const [classification, setClassification] = useState<'asset' | 'liability'>(
+    initial?.type === 'credit_card' ? 'liability' : 'asset'
+  );
   const [type, setType] = useState<AccountType>(initial?.type ?? 'bank');
   const [institution, setInstitution] = useState(initial?.institution ?? '');
   const [maskedNumber, setMaskedNumber] = useState(initial?.maskedNumber ?? '');
-  const [balance, setBalance] = useState(String(initial?.balance ?? 0));
+  const [balance, setBalance] = useState(
+    String(initial?.type === 'credit_card' ? Math.abs(initial?.balance ?? 0) : (initial?.balance ?? 0))
+  );
+  const [reconciled, setReconciled] = useState(Boolean(initial?.reconciled));
   const [notes, setNotes] = useState(initial?.notes ?? '');
 
   React.useEffect(() => {
     if (!initial) return;
+    const isInitialLiab = initial.type === 'credit_card';
     setName(initial.name ?? '');
+    setClassification(isInitialLiab ? 'liability' : 'asset');
     setType(initial.type ?? 'bank');
     setInstitution(initial.institution ?? '');
     setMaskedNumber(initial.maskedNumber ?? '');
-    setBalance(String(initial.balance ?? 0));
+    setBalance(String(isInitialLiab ? Math.abs(initial.balance ?? 0) : (initial.balance ?? 0)));
+    setReconciled(Boolean(initial.reconciled));
     setNotes(initial.notes ?? '');
   }, [initial]);
 
   if (!initial) return null;
 
-  const isCard = type === 'credit_card';
-  const isBank = type === 'bank';
-  const isInvestment = type === 'investment';
+  const isLiability = classification === 'liability';
+  const isCard = isLiability || type === 'credit_card';
+  const isBank = !isLiability && type === 'bank';
+  const isInvestment = !isLiability && type === 'investment';
+
+  const switchClassification = (next: 'asset' | 'liability') => {
+    setClassification(next);
+    if (next === 'liability') {
+      setType('credit_card');
+    } else if (type === 'credit_card') {
+      setType('bank');
+    }
+  };
 
   return (
     <Modal
@@ -855,36 +964,85 @@ function AccountFormModal({
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
+          const rawAmount = Math.abs(Number(balance) || 0);
+          const signedBalance = isLiability
+            ? -rawAmount
+            : (Number(balance) || 0);
           onSave({
             id: initial.id ?? `acc_${Date.now()}`,
             name: name.trim(),
-            type,
-            institution: institution.trim() || (type === 'wallet' ? 'Cash' : '—'),
+            type: isLiability ? 'credit_card' : type,
+            institution: institution.trim() || (!isLiability && type === 'wallet' ? 'Cash' : '—'),
             maskedNumber: maskedNumber.trim(),
-            balance: Number(balance) || 0,
-            lastUpdated: new Date().toISOString().slice(0, 10),
-            reconciled: Boolean(initial.reconciled),
+            balance: signedBalance,
+            lastUpdated: todayISO(),
+            reconciled,
             notes: notes.trim() || undefined,
           });
         }}
       >
+        {/* Asset vs Liability switch */}
+        <Field label="Account Classification">
+          <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#090d12] p-1">
+            <button
+              type="button"
+              onClick={() => switchClassification('asset')}
+              className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                !isLiability
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              Asset Account
+            </button>
+            <button
+              type="button"
+              onClick={() => switchClassification('liability')}
+              className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                isLiability
+                  ? 'bg-rose-600 text-white shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              Liability Account
+            </button>
+          </div>
+        </Field>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Account Type">
-            <Select value={type} onChange={(e) => setType(e.target.value as AccountType)}>
-              <option value="bank">Bank Account</option>
-              <option value="wallet">Cash / Wallet</option>
-              <option value="credit_card">Credit Card</option>
-              <option value="investment">Investment (FD / RD / Chit / Demat)</option>
+            <Select
+              value={isLiability ? 'credit_card' : type}
+              onChange={(e) => {
+                const nextType = e.target.value as AccountType;
+                setType(nextType);
+                if (nextType === 'credit_card') setClassification('liability');
+              }}
+            >
+              {isLiability ? (
+                <option value="credit_card">Credit Card / Revolving Debt</option>
+              ) : (
+                <>
+                  <option value="bank">Bank Account</option>
+                  <option value="wallet">Cash / Wallet</option>
+                  <option value="investment">Investment (FD / RD / Chit / Demat)</option>
+                </>
+              )}
             </Select>
           </Field>
           <Field label="Account Name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. ICICI Savings" required />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={isLiability ? 'e.g. HDFC Regalia Card' : 'e.g. ICICI Savings'}
+              required
+            />
           </Field>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {(isBank || isCard || isInvestment) && (
-            <Field label={isCard ? 'Card Issuer' : isInvestment ? 'Provider / Broker' : 'Bank Name'}>
+            <Field label={isCard ? 'Card Issuer / Lender' : isInvestment ? 'Provider / Broker' : 'Bank Name'}>
               <Input
                 value={institution}
                 onChange={(e) => setInstitution(e.target.value)}
@@ -904,16 +1062,39 @@ function AccountFormModal({
           )}
         </div>
 
-        <Field label={isCard ? 'Outstanding Balance / Due (₹)' : isInvestment ? 'Current Value (₹)' : 'Opening / Current Balance (₹)'}>
+        <Field
+          label={
+            isCard
+              ? 'Outstanding Due (₹)'
+              : isInvestment
+                ? 'Current Value (₹)'
+                : 'Current Balance (₹)'
+          }
+          hint={
+            isCard
+              ? 'Stored as debt and automatically deducted from Net Worth.'
+              : 'Included in Gross Assets & Liquid Cash totals.'
+          }
+        >
           <Input
             type="number"
             step="0.01"
             value={balance}
             onChange={(e) => setBalance(e.target.value)}
-            className="font-mono tabular-nums"
+            className="font-mono pf-num"
             required
           />
         </Field>
+
+        <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={reconciled}
+            onChange={(e) => setReconciled(e.target.checked)}
+            className="rounded border-zinc-300 dark:border-zinc-700 accent-emerald-600"
+          />
+          Balance reconciled with latest statement
+        </label>
 
         <Field label="Notes (optional)">
           <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional details..." />

@@ -3,6 +3,7 @@ import { Check, Cpu, RotateCcw, Send, ShieldCheck, Sparkles, X } from 'lucide-re
 import { usePocketFi } from '../store/PocketFiContext';
 import { ARTHUR_QUICK_PROMPTS } from '../mocks/arthurEngine';
 import { Button, Card, Input, ViewStateGate } from '../components/ui';
+import { MarkdownRenderer } from '../components/ui/MarkdownRenderer';
 import { UsageMeter } from '../components/BillingWidgets';
 import type { ArthurMessage, Transaction } from '../types';
 
@@ -255,7 +256,11 @@ export function ArthurPage() {
                         </div>
                       )}
                     </div>
-                    <p className="text-sm leading-relaxed">{msg.content}</p>
+                    {msg.role === 'assistant' ? (
+                      <MarkdownRenderer content={msg.content} />
+                    ) : (
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                    )}
 
                     {msg.highlights && msg.highlights.length > 0 && (
                       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
