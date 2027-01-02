@@ -49,6 +49,8 @@ export function normalizeStatementMerchant(rawNarration: string): {
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const ledgerAccountsApi = {
   async listAccounts(): Promise<Account[]> {
     const res = await apiRequest<Record<string, unknown>[] | { accounts: Record<string, unknown>[] }>(
@@ -59,7 +61,7 @@ export const ledgerAccountsApi = {
   },
 
   async upsertAccount(account: Account): Promise<Account> {
-    const isExisting = account.id && !account.id.startsWith('tmp_');
+    const isExisting = Boolean(account.id && UUID_RE.test(account.id));
     const res = await apiRequest<Record<string, unknown>>(
       isExisting ? ENDPOINTS.ACCOUNTS.ITEM(account.id) : ENDPOINTS.ACCOUNTS.CREATE,
       {
@@ -99,7 +101,7 @@ export const ledgerAccountsApi = {
   },
 
   async upsertTransaction(tx: Transaction): Promise<Transaction> {
-    const isExisting = tx.id && !tx.id.startsWith('tmp_');
+    const isExisting = Boolean(tx.id && UUID_RE.test(tx.id));
     const res = await apiRequest<Record<string, unknown>>(
       isExisting ? ENDPOINTS.LEDGER.ITEM(tx.id) : ENDPOINTS.LEDGER.CREATE,
       {

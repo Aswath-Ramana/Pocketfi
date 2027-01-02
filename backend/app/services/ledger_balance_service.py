@@ -131,7 +131,7 @@ def _parse_tx_id(raw_id: str):
     try:
         return uuid.UUID(str(raw_id))
     except (ValueError, TypeError, AttributeError):
-        return raw_id
+        raise HTTPException(status_code=404, detail="Transaction record not found")
 
 
 def query_paginated_transactions_with_summary(
