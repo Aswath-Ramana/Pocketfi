@@ -92,8 +92,8 @@ export function MobileArthurWidget() {
   const hideTrigger = route.path === '/app/ledger';
 
   return (
-    <div className="lg:hidden">
-      {/* Floating trigger above bottom bar */}
+    <div className="hidden md:block lg:hidden">
+      {/* Floating trigger above bottom bar (tablet md only; mobile uses bottom nav / More) */}
       {!open && !hideTrigger && (
         <button
           type="button"

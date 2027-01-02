@@ -118,16 +118,19 @@ export async function fetchPublicLearnLesson(slug: string): Promise<PublicLearnL
     const keyPoints: string[] = Array.isArray(rawPoints)
       ? rawPoints.map((p) => String(p)).filter(Boolean)
       : [];
+    const rawDate = String(res.published_at ?? res.publishedAt ?? '').slice(0, 10);
+    const publishedAt = rawDate || new Date().toISOString().slice(0, 10);
+    const fallbackArticle = PUBLIC_ARTICLES.find((a) => a.slug === String(res.slug));
     return {
       slug: String(res.slug),
-      title: String(res.title ?? slug),
-      topic: String(res.category ?? res.topic ?? 'Personal Finance'),
-      summary: String(res.summary ?? ''),
-      readMinutes: Number(res.read_minutes ?? res.readMinutes ?? 5),
-      publishedAt: String(res.published_at ?? res.publishedAt ?? '').slice(0, 10) || 'Recent',
-      body,
-      keyPoints,
-      example: res.example ? String(res.example) : undefined,
+      title: String(res.title ?? fallbackArticle?.title ?? slug),
+      topic: String(res.category ?? res.topic ?? fallbackArticle?.topic ?? 'Personal Finance'),
+      summary: String(res.summary ?? fallbackArticle?.summary ?? ''),
+      readMinutes: Number(res.read_minutes ?? res.readMinutes ?? fallbackArticle?.readMinutes ?? 5),
+      publishedAt,
+      body: body.length > 0 ? body : (fallbackArticle?.body ?? []),
+      keyPoints: keyPoints.length > 0 ? keyPoints : (fallbackArticle?.keyPoints ?? []),
+      example: res.example ? String(res.example) : fallbackArticle?.example,
     };
   } catch {
     return null;

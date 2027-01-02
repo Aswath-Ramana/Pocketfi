@@ -124,8 +124,7 @@ export function ArthurPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
-    const tonePrefix = tone === 'coach' ? '[Tone: encouraging coach] ' : '[Tone: concise analyst] ';
-    sendArthurPrompt(`${tonePrefix}${input.trim()}`);
+    sendArthurPrompt(input.trim(), tone);
     setInput('');
   };
 

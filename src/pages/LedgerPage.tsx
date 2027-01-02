@@ -351,11 +351,14 @@ export function LedgerPage() {
           <Input
             data-pf-search="ledger"
             type="search"
-            placeholder="Search merchant, notes... ( / )"
+            placeholder="Search merchant, notes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8"
+            className="pl-8 md:pr-10"
           />
+          <span className="hidden md:inline-flex pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-zinc-400 px-1 py-0.5 rounded border border-zinc-200 dark:border-white/[0.1]">
+            /
+          </span>
         </div>
         <div className="flex items-center gap-1.5 min-w-0">
           <Input
@@ -400,7 +403,11 @@ export function LedgerPage() {
             </option>
           ))}
         </Select>
-        <Select value={accountFilter} onChange={(e) => setAccountFilter(e.target.value)}>
+        <Select
+          value={accountFilter}
+          onChange={(e) => setAccountFilter(e.target.value)}
+          className="col-span-2 md:col-span-1"
+        >
           <option value="ALL">All Accounts</option>
           {state.accounts.map((a) => (
             <option key={a.id} value={a.id}>

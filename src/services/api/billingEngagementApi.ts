@@ -67,7 +67,8 @@ export const billingEngagementApi = {
 
   async sendArthurPrompt(
     prompt: string,
-    _state?: PocketFiState
+    _state?: PocketFiState,
+    tone?: 'analyst' | 'coach'
   ): Promise<{
     message: ArthurMessage;
     usage?: { used?: number; limit?: number };
@@ -86,7 +87,7 @@ export const billingEngagementApi = {
       timestamp?: string;
     }>('/ai/arthur-chat', {
       method: 'POST',
-      body: { prompt, user_message: prompt },
+      body: { prompt, user_message: prompt, ...(tone ? { tone } : {}) },
     });
     const content =
       res.reply || res.response || res.message || res.summary || 'Arthur reviewed your financial context.';

@@ -232,21 +232,12 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                   {link.label}
                 </button>
               ))}
+              {!state.authenticated && (
               <div
                 className={`pt-2.5 mt-2 border-t flex flex-col gap-2 ${
                   useDarkNav ? 'border-white/10' : 'border-zinc-200'
                 }`}
               >
-                {state.authenticated ? (
-                  <Button
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white"
-                    size="sm"
-                    onClick={() => go('/app/overview')}
-                  >
-                    Open App
-                  </Button>
-                ) : (
-                  <>
                     <Button
                       className={`w-full ${
                         useDarkNav ? 'bg-transparent border-white/15 text-zinc-200 hover:bg-white/5' : ''
@@ -264,9 +255,8 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                     >
                       Start Free
                     </Button>
-                  </>
-                )}
               </div>
+              )}
             </div>
           )}
         </header>

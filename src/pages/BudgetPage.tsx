@@ -93,7 +93,7 @@ export function BudgetPage() {
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="w-40 font-mono text-xs"
+            className="w-auto min-w-[152px] font-mono text-xs"
           />
           <SegmentedTabs<'compact' | 'detailed'>
             tabs={[

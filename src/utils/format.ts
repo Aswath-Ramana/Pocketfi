@@ -190,3 +190,17 @@ export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
   credit_card: 'Credit Card',
   investment: 'Demat / MF',
 };
+
+export function formatPlanLabel(tier?: string | null, status?: string | null): string {
+  const normalized = (tier ?? 'free').trim().toLowerCase().replace('_', ' ');
+  const base =
+    normalized === 'pro' || normalized === 'wealth' || normalized === 'lifetime'
+      ? normalized === 'wealth'
+        ? 'Wealth'
+        : normalized === 'lifetime'
+          ? 'Lifetime Pro'
+          : 'Pro'
+      : 'Free';
+  const st = (status ?? '').trim().toLowerCase();
+  return st && st !== 'active' && st !== 'none' ? `${base} · ${st}` : base;
+}

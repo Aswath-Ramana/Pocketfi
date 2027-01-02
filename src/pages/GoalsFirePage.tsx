@@ -53,7 +53,7 @@ export function GoalsFirePage() {
   const [goalModal, setGoalModal] = useState<Partial<Goal> | null>(null);
   const [delGoal, setDelGoal] = useState<Goal | null>(null);
   const [expandedOutcome, setExpandedOutcome] = useState<string | null>('Most Likely Path');
-  const [scaleMode, setScaleMode] = useState<'capped' | 'log'>('capped');
+  const [scaleMode, setScaleMode] = useState<'capped' | 'log'>('log');
 
   const portfolio = useMemo(
     () => computePortfolioSummary(state.accounts, state.assets, state.liabilities),
@@ -532,14 +532,14 @@ export function GoalsFirePage() {
                 </Card>
 
                 <Card className="p-[var(--card-pad,1.25rem)]">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <div>
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
+                    <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         Monte Carlo Portfolio Projection Fan
                       </h2>
                       {!hasUserPortfolioData && (
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60">
+                        <span className="whitespace-nowrap text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60">
                           Sample assumptions
                         </span>
                       )}
@@ -548,12 +548,12 @@ export function GoalsFirePage() {
                       Conservative (P10) · Most Likely (P50) · Optimistic (P90)
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <div className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden text-[11px]">
                       <button
                         type="button"
                         onClick={() => setScaleMode('capped')}
-                        className={`px-2 py-1 cursor-pointer ${
+                        className={`whitespace-nowrap px-2 py-1 cursor-pointer ${
                           scaleMode === 'capped'
                             ? 'bg-emerald-600 text-white'
                             : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400'
@@ -564,7 +564,7 @@ export function GoalsFirePage() {
                       <button
                         type="button"
                         onClick={() => setScaleMode('log')}
-                        className={`px-2 py-1 cursor-pointer ${
+                        className={`whitespace-nowrap px-2 py-1 cursor-pointer ${
                           scaleMode === 'log'
                             ? 'bg-emerald-600 text-white'
                             : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400'
@@ -573,7 +573,7 @@ export function GoalsFirePage() {
                         Log
                       </button>
                     </div>
-                    <span className="font-mono tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
+                    <span className="whitespace-nowrap font-mono pf-num text-xs text-zinc-500 dark:text-zinc-400">
                       {state.fireFacts.simulationCount} simulated paths
                     </span>
                   </div>
@@ -584,6 +584,7 @@ export function GoalsFirePage() {
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
                         <XAxis
                           dataKey="age"
+                          interval="preserveStartEnd"
                           tick={{ fontSize: 11, fill: '#71717a' }}
                           tickFormatter={(v) => `${v}y`}
                           axisLine={false}

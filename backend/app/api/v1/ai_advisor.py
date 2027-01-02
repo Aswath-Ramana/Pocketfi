@@ -60,6 +60,15 @@ async def arthur_chat(
     if not user_text:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
 
+    raw_tone = str(payload.get("tone") or "").strip().lower()
+    llm_query = (
+        f"[Preferred response tone: encouraging coach]\n{user_text}"
+        if raw_tone == "coach"
+        else f"[Preferred response tone: concise analyst]\n{user_text}"
+        if raw_tone == "analyst"
+        else user_text
+    )
+
     purpose = (payload.get("purpose") or "arthur_chat").strip()
     include_transactions = bool(payload.get("include_transactions", True))
     token_budget = payload.get("token_budget")
@@ -85,7 +94,7 @@ async def arthur_chat(
     routing = pipeline_meta["routing"]
 
     try:
-        result = await get_arthur_ai_response(user_text, user_context)
+        result = await get_arthur_ai_response(llm_query, user_context)
     except HTTPException as exc:
         def _log_failure():
             audit = build_audit_record(

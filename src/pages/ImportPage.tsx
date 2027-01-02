@@ -459,7 +459,7 @@ export function ImportPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                 {[
                   { name: 'HDFC Bank', hint: 'Transactions', targetIntent: 'transactions' as const },
                   { name: 'ICICI Bank', hint: 'Transactions', targetIntent: 'transactions' as const },

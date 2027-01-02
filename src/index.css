@@ -152,7 +152,7 @@ html.dark :focus-visible {
 }
 
 .pf-glass-nav-dark {
-  background-color: rgba(9, 13, 18, 0.90);
+  background-color: rgba(9, 13, 18, 0.95);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }

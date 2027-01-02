@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
 import { RoutePath } from '../types';
-import { formatDateShort } from '../utils/format';
+import { formatDateShort, formatPlanLabel } from '../utils/format';
 import {
   DesktopQuickActionsFab,
   MobileArthurWidget,
@@ -417,7 +417,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Search className="h-3.5 w-3.5" />
               <span>Search</span>
-              <span className="font-mono text-[10px] text-zinc-400 ml-2 px-1 py-0.5 rounded border border-zinc-200 dark:border-white/[0.1]">⌘K</span>
+              <span className="hidden md:inline-flex font-mono text-[10px] text-zinc-400 ml-2 px-1 py-0.5 rounded border border-zinc-200 dark:border-white/[0.1]">⌘K</span>
             </button>
             <button
               type="button"
@@ -563,7 +563,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {state.profile.name}
                   </div>
                   <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                    {state.profile.email} · {state.profile.planTier === 'pro' ? 'Pro' : 'Free'}
+                    {state.profile.email} · {formatPlanLabel(state.profile.planTier)}
                   </div>
                 </div>
 
@@ -680,7 +680,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Scrollable main page canvas */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 lg:px-6 pt-5 pb-32 lg:pb-10">
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 lg:px-6 pt-5 pb-24 md:pb-8">
           {children}
         </main>
       </div>

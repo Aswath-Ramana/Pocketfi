@@ -36,27 +36,32 @@ export function CalculatorsPage() {
 
   return (
     <div className="space-y-[var(--section-gap,1.5rem)]">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          {CALCULATOR_TABS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setActive(c.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                active === c.id
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
+      <div className="space-y-2">
+        <div className="relative">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pr-6">
+            {CALCULATOR_TABS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setActive(c.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  active === c.id
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-[#f8f9fa] dark:from-[#090d12] to-transparent" />
         </div>
         {!hasLivePortfolio && !avgIncome && (
-          <span className="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60">
-            Sample assumptions
-          </span>
+          <div className="flex justify-start">
+            <span className="shrink-0 whitespace-nowrap text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60">
+              Sample assumptions
+            </span>
+          </div>
         )}
       </div>
 

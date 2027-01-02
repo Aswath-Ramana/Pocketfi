@@ -11,7 +11,7 @@ import {
   TextSize,
   ThemeMode,
 } from '../types';
-import { formatDateShort, formatINR, todayISO } from '../utils/format';
+import { formatDateShort, formatINR, formatPlanLabel, todayISO } from '../utils/format';
 import { authApi } from '../services/api/authApi';
 import {
   Button,
@@ -166,26 +166,29 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 items-start">
-      {/* Left rail on desktop / horizontal chip bar on mobile */}
-      <nav
-        aria-label="Settings navigation"
-        className="w-full lg:w-56 shrink-0 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-1 lg:pb-0"
-      >
-        {SETTINGS_TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-left shrink-0 cursor-pointer transition-colors ${
-              tab === t.id
-                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      {/* Left rail on desktop / horizontal chip bar with fade cue on mobile */}
+      <div className="relative w-full lg:w-56 shrink-0">
+        <nav
+          aria-label="Settings navigation"
+          className="w-full flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-1 pr-6 lg:pb-0 lg:pr-0"
+        >
+          {SETTINGS_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-left shrink-0 cursor-pointer transition-colors ${
+                tab === t.id
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="lg:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-8 bg-gradient-to-l from-[#f8f9fa] dark:from-[#090d12] to-transparent" />
+      </div>
 
       {/* Main settings panel */}
       <div className="flex-1 w-full min-w-0 max-w-3xl space-y-4">
@@ -421,10 +424,12 @@ export function SettingsPage() {
                 <h2 className="text-base font-semibold">PocketFi Pro</h2>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   Current plan:{' '}
-                  <strong className="capitalize">
-                    {(billingManage?.current_plan?.name || billingStatus?.plan_tier || state.profile.planTier).replace('_', ' ')}
-                  </strong>{' '}
-                  {billingStatus?.subscription?.status ? `· ${billingStatus.subscription.status}` : ''}
+                  <strong>
+                    {formatPlanLabel(
+                      billingManage?.current_plan?.name || billingStatus?.plan_tier || state.profile.planTier,
+                      billingStatus?.subscription?.status
+                    )}
+                  </strong>
                 </p>
               </div>
             </div>

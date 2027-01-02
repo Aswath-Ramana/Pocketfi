@@ -199,7 +199,7 @@ interface PocketFiContextValue {
   deleteExemptRule: (id: string) => void;
 
   // Arthur AI
-  sendArthurPrompt: (prompt: string) => void;
+  sendArthurPrompt: (prompt: string, tone?: 'analyst' | 'coach') => void;
   resolveProposal: (messageId: string, proposalId: string, decision: 'approved' | 'rejected') => void;
   clearArthurChat: () => void;
 
@@ -891,7 +891,7 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendArthurPrompt = useCallback(
-    (prompt: string) => {
+    (prompt: string, tone?: 'analyst' | 'coach') => {
       const trimmed = prompt.trim();
       if (!trimmed) return;
       const current = stateRef.current;
@@ -908,14 +908,14 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
         timestamp: new Date().toISOString(),
       };
 
-      // Render user message immediately
+      // Render user message immediately (clean text, no tone prefix)
       setState((s) => ({
         ...s,
         arthurMessages: [...s.arthurMessages, userMsg],
       }));
 
       void billingEngagementApi
-        .sendArthurPrompt(trimmed, current)
+        .sendArthurPrompt(trimmed, current, tone)
         .then(({ message: reply, usage }) => {
           setState((s) => ({
             ...s,
@@ -932,13 +932,16 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
           }));
         })
         .catch((err) => {
-          const detail =
-            err instanceof Error ? err.message : 'Unable to reach Arthur AI right now.';
-          pushToast('Arthur request failed', detail, 'error');
+          const raw = err instanceof Error ? err.message : '';
+          const looksLikeRawJson = raw.includes('{') || /groq|gemini|invalid_api_key|upstream provider/i.test(raw);
+          const friendly = looksLikeRawJson || !raw
+            ? 'Arthur AI is temporarily unavailable. Please try again in a moment.'
+            : raw;
+          pushToast('Arthur unavailable', friendly, 'error');
           const errMsg: ArthurMessage = {
             id: `msg_err_${Date.now()}`,
             role: 'assistant',
-            content: `Could not complete that request: ${detail}`,
+            content: friendly,
             timestamp: new Date().toISOString(),
           };
           setState((s) => ({
