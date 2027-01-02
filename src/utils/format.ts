@@ -192,15 +192,19 @@ export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
 };
 
 export function formatPlanLabel(tier?: string | null, status?: string | null): string {
-  const normalized = (tier ?? 'free').trim().toLowerCase().replace('_', ' ');
-  const base =
-    normalized === 'pro' || normalized === 'wealth' || normalized === 'lifetime'
-      ? normalized === 'wealth'
-        ? 'Wealth'
-        : normalized === 'lifetime'
-          ? 'Lifetime Pro'
-          : 'Pro'
-      : 'Free';
+  const normalized = (tier ?? 'free').trim().toLowerCase().replace(/_/g, ' ');
+  let base = 'Free';
+  if (normalized.includes('lifetime') || normalized.includes('founder')) {
+    base = 'Pro Lifetime';
+  } else if (normalized.includes('annual')) {
+    base = 'Pro Annual';
+  } else if (normalized.includes('monthly')) {
+    base = 'Pro Monthly';
+  } else if (normalized.includes('pro') || normalized.includes('wealth')) {
+    base = 'Pro';
+  } else if (normalized.includes('trial')) {
+    base = 'Pro Trial';
+  }
   const st = (status ?? '').trim().toLowerCase();
   return st && st !== 'active' && st !== 'none' ? `${base} · ${st}` : base;
 }

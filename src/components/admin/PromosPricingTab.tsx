@@ -264,7 +264,9 @@ export function PromosPricingTab({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="p-5">
           <h2 className="text-sm font-semibold mb-1">Global Pro Pricing</h2>
-          <p className="text-xs text-zinc-500 mb-4">Controls live prices served by `/api/v1/billing/plans`.</p>
+          <p className="text-xs text-zinc-500 mb-4">
+            Controls live prices served by <code className="font-mono">/api/v1/billing/plans</code>.
+          </p>
           <form onSubmit={submitPricing} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Pro Monthly (₹)">

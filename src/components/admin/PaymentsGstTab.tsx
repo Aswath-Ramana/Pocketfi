@@ -50,7 +50,7 @@ export function PaymentsGstTab({ payments }: { payments: AdminPaymentRow[] }) {
       </div>
 
       <Card className="p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row gap-3 justify-between">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
           <div className="flex flex-wrap gap-2 flex-1">
             <div className="relative min-w-[200px] flex-1 max-w-xs">
               <Search className="h-4 w-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -66,7 +66,7 @@ export function PaymentsGstTab({ payments }: { payments: AdminPaymentRow[] }) {
             <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-36" />
             <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-36" />
           </div>
-          <Button size="sm" variant="secondary" onClick={handleCsvExport}>
+          <Button size="sm" variant="secondary" onClick={handleCsvExport} className="self-start lg:self-center shrink-0 whitespace-nowrap">
             <Download className="h-3.5 w-3.5" />
             Export GST CSV
           </Button>

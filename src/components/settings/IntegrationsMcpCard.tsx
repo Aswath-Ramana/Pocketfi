@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, ExternalLink } from 'lucide-react';
 import { Button, Card } from '../ui';
 
-const MCP_ENDPOINT = 'https://www.pocketfi.in/api/mcp';
+const MCP_ENDPOINT = 'https://pocketfi.in/api/mcp';
 
 export function IntegrationsMcpCard({
   pushToast,

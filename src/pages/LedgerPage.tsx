@@ -345,13 +345,13 @@ export function LedgerPage() {
       </div>
 
       {/* Filters including dependent Sub-Category picker */}
-      <Card className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="relative">
+      <Card className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div className="relative lg:col-span-2">
           <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             data-pf-search="ledger"
             type="search"
-            placeholder="Search merchant, notes..."
+            placeholder="Search ledger..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8 md:pr-10"

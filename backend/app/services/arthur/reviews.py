@@ -66,37 +66,38 @@ def _period_windows(period: str, as_of: date) -> tuple[date, date, date, date, s
 
 
 def _sum_window(db: Session, user_id: str, start: date, end: date) -> tuple[Decimal, Decimal, int, dict[str, Decimal]]:
-    income_rows = (
-        db.query(Transaction.amount)
+    """Aggregate cash flow using the exact same classify_cash_flow + abs() rules as Overview."""
+    from app.services.cash_flow_rules import any_cash_flow_criteria, classify_cash_flow
+
+    rows = (
+        db.query(Transaction)
         .filter(
             Transaction.user_id == user_id,
-            cash_flow_criteria("income"),
             Transaction.transaction_date >= start,
             Transaction.transaction_date <= end,
-        )
-        .all()
-    )
-    expense_rows = (
-        db.query(Transaction.category, Transaction.amount)
-        .filter(
-            Transaction.user_id == user_id,
-            cash_flow_criteria("expense"),
-            Transaction.transaction_date >= start,
-            Transaction.transaction_date <= end,
+            any_cash_flow_criteria(),
         )
         .all()
     )
 
-    income = sum((_d(r[0]) for r in income_rows), ZERO)
+    income = ZERO
     expenses = ZERO
+    tx_count = 0
     by_cat: dict[str, Decimal] = {}
-    for cat, amt in expense_rows:
-        d_amt = _d(amt)
-        expenses += d_amt
-        key = (cat or "Uncategorized").strip() or "Uncategorized"
-        by_cat[key] = by_cat.get(key, ZERO) + d_amt
+    for tx in rows:
+        flow = classify_cash_flow(tx_type=tx.type, nature=tx.transaction_nature, status=tx.status)
+        if flow not in {"income", "expense"}:
+            continue
+        amt = abs(_d(tx.amount))
+        tx_count += 1
+        if flow == "income":
+            income += amt
+        else:
+            expenses += amt
+            key = (tx.category or "Uncategorized").strip() or "Uncategorized"
+            by_cat[key] = by_cat.get(key, ZERO) + amt
 
-    return _q2(income), _q2(expenses), len(income_rows) + len(expense_rows), by_cat
+    return _q2(income), _q2(expenses), tx_count, by_cat
 
 
 def build_periodic_review(

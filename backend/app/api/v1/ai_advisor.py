@@ -7,7 +7,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.core.entitlements import consume_usage_quota, get_entitlements_summary
+from app.core.entitlements import check_usage_quota, consume_usage_quota, get_entitlements_summary
 from app.models.user import Profile
 from app.services.admin_billing_service import log_ai_usage
 from app.models.events import ArthurAIAuditLog
@@ -77,7 +77,7 @@ async def arthur_chat(
         prof = db.query(Profile).filter(Profile.user_id == user_id).first()
         if not prof:
             raise HTTPException(status_code=404, detail="User profile not found.")
-        usage_res = consume_usage_quota(db, user_id, "arthur_messages_per_month")
+        check_usage_quota(db, user_id, "arthur_messages_per_month")
         pipeline_meta = prepare_arthur_pipeline(
             db,
             user_id,
@@ -86,9 +86,9 @@ async def arthur_chat(
             include_transactions=include_transactions,
             token_budget=int(token_budget) if token_budget is not None else None,
         )
-        return usage_res, pipeline_meta
+        return pipeline_meta
 
-    usage, pipeline_meta = await run_in_threadpool(_prepare_context)
+    pipeline_meta = await run_in_threadpool(_prepare_context)
     user_context = pipeline_meta["context"]
     fact_pack = pipeline_meta["fact_pack"]
     routing = pipeline_meta["routing"]
@@ -148,6 +148,7 @@ async def arthur_chat(
     reply_text = policy_result["sanitized_text"]
 
     def _log_success():
+        usage_res = consume_usage_quota(db, user_id, "arthur_messages_per_month")
         log_ai_usage(
             db,
             user_id=user_id,
@@ -177,8 +178,9 @@ async def arthur_chat(
         audit.pop("meta", None)
         db.add(ArthurAIAuditLog(**audit))
         db.commit()
+        return usage_res
 
-    await run_in_threadpool(_log_success)
+    usage = await run_in_threadpool(_log_success)
 
     return {
         "reply": reply_text,

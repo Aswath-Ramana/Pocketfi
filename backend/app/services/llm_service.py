@@ -113,7 +113,12 @@ def _append_disclaimer(text: str) -> str:
     if not body:
         return ARTHUR_DISCLAIMER.strip()
     lowered = body.lower()
-    if "disclaimer" in lowered and "not legal" in lowered:
+    if (
+        "disclaimer" in lowered
+        or "educational guidance" in lowered
+        or "sebi-registered" in lowered
+        or "not legal, tax, or" in lowered
+    ):
         return body
     return f"{body}{ARTHUR_DISCLAIMER}"
 
