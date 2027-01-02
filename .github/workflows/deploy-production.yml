@@ -93,12 +93,26 @@ jobs:
           FRONTEND_IMAGE: ${{ steps.meta.outputs.frontend_image }}
           DEPLOY_DIR: ${{ vars.GCP_DEPLOY_DIR || '~/pocketfi_g' }}
         run: |
-          printf '%s' "$GHCR_TOKEN" | gcloud compute ssh "${{ env.GCP_INSTANCE }}" \
+          umask 077
+          LOCAL_TOKEN_FILE="$(mktemp)"
+          REMOTE_TOKEN_FILE="/tmp/.ghcr_token_${{ github.run_id }}_${{ github.run_attempt }}"
+          trap 'rm -f "$LOCAL_TOKEN_FILE"' EXIT
+          printf '%s' "$GHCR_TOKEN" > "$LOCAL_TOKEN_FILE"
+
+          gcloud compute scp "$LOCAL_TOKEN_FILE" "${{ env.GCP_INSTANCE }}:${REMOTE_TOKEN_FILE}" \
+            --project "${{ env.GCP_PROJECT_ID }}" \
+            --zone "${{ env.GCP_ZONE }}" \
+            --tunnel-through-iap
+
+          gcloud compute ssh "${{ env.GCP_INSTANCE }}" \
             --project "${{ env.GCP_PROJECT_ID }}" \
             --zone "${{ env.GCP_ZONE }}" \
             --tunnel-through-iap \
             --command "bash -euo pipefail -c '
-              docker login ghcr.io -u \"$GHCR_USER\" --password-stdin
+              trap \"rm -f ${REMOTE_TOKEN_FILE}\" EXIT
+              chmod 600 ${REMOTE_TOKEN_FILE}
+              docker login ghcr.io -u \"$GHCR_USER\" --password-stdin < ${REMOTE_TOKEN_FILE}
+              rm -f ${REMOTE_TOKEN_FILE}
               cd $DEPLOY_DIR
               export POCKETFI_BACKEND_IMAGE=\"$BACKEND_IMAGE\"
               export POCKETFI_FRONTEND_IMAGE=\"$FRONTEND_IMAGE\"
