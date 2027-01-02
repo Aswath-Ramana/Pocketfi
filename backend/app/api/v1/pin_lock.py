@@ -6,6 +6,7 @@ any API response. Verification uses constant-time `hmac.compare_digest`.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import re
@@ -18,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.user import Profile
+from app.models.user import AuthLoginLockout, Profile
 
 router = APIRouter(prefix="/auth/pin", tags=["App PIN Lock"])
 
@@ -26,6 +27,60 @@ _PIN_PATTERN = re.compile(r"^\d{4}$")
 _PBKDF2_ALGO = "pbkdf2_sha256"
 _PBKDF2_ITERATIONS = 200_000
 _SALT_BYTES = 16
+PIN_MAX_FAILED_ATTEMPTS = 5
+PIN_LOCKOUT_MINUTES = 15
+
+
+def _pin_lockout_key(user_id: str) -> str:
+    return f"pin:{user_id}"
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def assert_pin_not_locked(db: Session, user_id: str) -> None:
+    key = _pin_lockout_key(user_id)
+    row = db.query(AuthLoginLockout).filter(AuthLoginLockout.email == key).first()
+    if not row or not row.locked_until:
+        return
+    locked_until = row.locked_until
+    if locked_until.tzinfo is None:
+        locked_until = locked_until.replace(tzinfo=timezone.utc)
+    now = _utcnow()
+    if locked_until <= now:
+        row.failed_attempts = 0
+        row.locked_until = None
+        db.commit()
+        return
+    retry_after = max(1, int((locked_until - now).total_seconds()))
+    raise HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=f"Too many failed PIN attempts. Try again in {max(1, (retry_after + 59) // 60)} minute(s).",
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
+def record_pin_failure(db: Session, user_id: str) -> int:
+    key = _pin_lockout_key(user_id)
+    row = db.query(AuthLoginLockout).filter(AuthLoginLockout.email == key).first()
+    if not row:
+        row = AuthLoginLockout(email=key, failed_attempts=0)
+        db.add(row)
+    row.failed_attempts = int(row.failed_attempts or 0) + 1
+    if row.failed_attempts >= PIN_MAX_FAILED_ATTEMPTS:
+        row.locked_until = _utcnow() + timedelta(minutes=PIN_LOCKOUT_MINUTES)
+    db.commit()
+    return row.failed_attempts
+
+
+def reset_pin_lockout(db: Session, user_id: str) -> None:
+    key = _pin_lockout_key(user_id)
+    row = db.query(AuthLoginLockout).filter(AuthLoginLockout.email == key).first()
+    if row and (row.failed_attempts or row.locked_until):
+        row.failed_attempts = 0
+        row.locked_until = None
+        db.commit()
 
 
 class PinPayload(BaseModel):
@@ -104,18 +159,28 @@ def verify_pin(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
+    user_id = current_user["user_id"]
+    assert_pin_not_locked(db, user_id)
     pin = _validate_pin(payload.pin)
-    profile = _get_profile(db, current_user["user_id"])
+    profile = _get_profile(db, user_id)
     if not profile.app_pin_enabled or not profile.app_pin_hash:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="App PIN lock is not enabled.",
         )
     if not verify_pin_hash(pin, profile.app_pin_hash):
+        attempts = record_pin_failure(db, user_id)
+        if attempts >= PIN_MAX_FAILED_ATTEMPTS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Too many failed PIN attempts. Account PIN locked for {PIN_LOCKOUT_MINUTES} minutes.",
+                headers={"Retry-After": str(PIN_LOCKOUT_MINUTES * 60)},
+            )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid PIN.",
         )
+    reset_pin_lockout(db, user_id)
     return {"valid": True}
 
 
@@ -125,18 +190,28 @@ def disable_pin(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    user_id = current_user["user_id"]
+    assert_pin_not_locked(db, user_id)
     pin = _validate_pin(payload.pin)
-    profile = _get_profile(db, current_user["user_id"])
+    profile = _get_profile(db, user_id)
     if not profile.app_pin_enabled or not profile.app_pin_hash:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="App PIN lock is not enabled.",
         )
     if not verify_pin_hash(pin, profile.app_pin_hash):
+        attempts = record_pin_failure(db, user_id)
+        if attempts >= PIN_MAX_FAILED_ATTEMPTS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Too many failed PIN attempts. Account PIN locked for {PIN_LOCKOUT_MINUTES} minutes.",
+                headers={"Retry-After": str(PIN_LOCKOUT_MINUTES * 60)},
+            )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid PIN.",
         )
+    reset_pin_lockout(db, user_id)
     profile.app_pin_hash = None
     profile.app_pin_enabled = False
     db.commit()

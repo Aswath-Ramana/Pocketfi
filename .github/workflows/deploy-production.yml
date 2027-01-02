@@ -93,12 +93,12 @@ jobs:
           FRONTEND_IMAGE: ${{ steps.meta.outputs.frontend_image }}
           DEPLOY_DIR: ${{ vars.GCP_DEPLOY_DIR || '~/pocketfi_g' }}
         run: |
-          gcloud compute ssh "${{ env.GCP_INSTANCE }}" \
+          printf '%s' "$GHCR_TOKEN" | gcloud compute ssh "${{ env.GCP_INSTANCE }}" \
             --project "${{ env.GCP_PROJECT_ID }}" \
             --zone "${{ env.GCP_ZONE }}" \
             --tunnel-through-iap \
             --command "bash -euo pipefail -c '
-              echo \"$GHCR_TOKEN\" | docker login ghcr.io -u \"$GHCR_USER\" --password-stdin
+              docker login ghcr.io -u \"$GHCR_USER\" --password-stdin
               cd $DEPLOY_DIR
               export POCKETFI_BACKEND_IMAGE=\"$BACKEND_IMAGE\"
               export POCKETFI_FRONTEND_IMAGE=\"$FRONTEND_IMAGE\"

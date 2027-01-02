@@ -11,6 +11,7 @@ import {
   Input,
   KpiCard,
   Modal,
+  SegmentedTabs,
   Select,
   ViewStateGate,
 } from '../components/ui';
@@ -28,9 +29,30 @@ export function BudgetPage() {
     pushToast,
   } = usePocketFi();
   const [month, setMonth] = useState(() => currentMonthKey());
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({ bg_3: true });
+  const [viewMode, setViewMode] = useState<'compact' | 'detailed'>(() => {
+    try {
+      return localStorage.getItem('pf_budget_view_mode') === 'compact' ? 'compact' : 'detailed';
+    } catch {
+      return 'detailed';
+    }
+  });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<Partial<BudgetCategory> | null>(null);
   const [delItem, setDelItem] = useState<BudgetCategory | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('pf_budget_view_mode', viewMode);
+    } catch {
+      // Non-fatal
+    }
+  }, [viewMode]);
+
+  const now = new Date();
+  const isCurrentMonth = month === currentMonthKey();
+  const todayDay = now.getDate();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const pacePct = (todayDay / daysInMonth) * 100;
 
   const masked = state.profile.privacyMasked;
 
@@ -72,6 +94,14 @@ export function BudgetPage() {
             value={month}
             onChange={(e) => setMonth(e.target.value)}
             className="w-40 font-mono text-xs"
+          />
+          <SegmentedTabs<'compact' | 'detailed'>
+            tabs={[
+              { value: 'compact', label: 'Compact' },
+              { value: 'detailed', label: 'Detailed' },
+            ]}
+            value={viewMode}
+            onChange={setViewMode}
           />
           <div className="w-48">
             <UsageMeter
@@ -177,7 +207,68 @@ export function BudgetPage() {
             </div>
           </Card>
 
-          {/* Expandable Category -> Sub-Category Envelope Rows */}
+          {/* Compact Grid or Detailed Category -> Sub-Category Envelope Rows */}
+          {viewMode === 'compact' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {state.budgets.map((b) => {
+                const spent = actuals.byCat.get(b.category) ?? 0;
+                const remaining = b.limit - spent;
+                const pct = b.limit > 0 ? Math.min(100, (spent / b.limit) * 100) : 0;
+                const rawPct = b.limit > 0 ? (spent / b.limit) * 100 : 0;
+                const barColor =
+                  rawPct >= 100 && b.bucket !== 'savings'
+                    ? 'bg-rose-500'
+                    : isCurrentMonth && b.bucket !== 'savings' && rawPct > pacePct + 15
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500';
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setEditing(b)}
+                    className="text-left rounded-xl border border-zinc-200 dark:border-white/[0.07] bg-white dark:bg-[#111822] p-4 hover:border-emerald-400 dark:hover:border-emerald-500/40 transition-colors space-y-3 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                          {b.category}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span className="text-[10px] font-medium uppercase tracking-wide px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.07] text-zinc-600 dark:text-zinc-300">
+                            {b.bucket}
+                          </span>
+                          {b.sinkingFund && (
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
+                              Sinking · {formatINR(b.limit * 12, { masked })}/yr
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className={`font-mono pf-num text-xs font-medium shrink-0 ${remaining < 0 && b.bucket !== 'savings' ? 'text-rose-500' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                        {remaining < 0 && b.bucket !== 'savings' ? `−${formatINR(Math.abs(remaining), { masked })}` : `${formatINR(remaining, { masked })} left`}
+                      </span>
+                    </div>
+
+                    <div className="relative h-2 rounded-full bg-zinc-100 dark:bg-white/[0.07]">
+                      <div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
+                      {isCurrentMonth && (
+                        <div
+                          title={`Calendar pace: ${Math.round(pacePct)}% (Day ${todayDay} of ${daysInMonth})`}
+                          className="absolute top-[-3px] bottom-[-3px] w-[2px] rounded-full bg-zinc-900/70 dark:bg-white/80"
+                          style={{ left: `${Math.min(99, Math.max(1, pacePct))}%` }}
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] font-mono pf-num text-zinc-500 dark:text-zinc-400">
+                      <span className="text-zinc-900 dark:text-zinc-100 font-medium">{formatINR(spent, { masked })}</span>
+                      <span>of {formatINR(b.limit, { masked })}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
           <Card className="overflow-hidden">
             <div className="px-5 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
               <span>Category Envelopes ({month})</span>
@@ -205,11 +296,16 @@ export function BudgetPage() {
                             {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </span>
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                              {b.category}
-                              <span className="ml-2 text-xs font-normal capitalize text-zinc-500 dark:text-zinc-400">
+                            <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                              <span className="truncate">{b.category}</span>
+                              <span className="text-xs font-normal capitalize text-zinc-500 dark:text-zinc-400">
                                 · {b.bucket} · {subs.length} sub
                               </span>
+                              {b.sinkingFund && (
+                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
+                                  Sinking Fund · {formatINR(b.limit * 12, { masked })}/yr
+                                </span>
+                              )}
                             </div>
                             {b.notes && <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{b.notes}</div>}
                           </div>
@@ -249,19 +345,24 @@ export function BudgetPage() {
                       </div>
 
                       <div className="pl-6">
-                        <div className="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                        <div className="relative h-2 w-full rounded-full bg-zinc-100 dark:bg-white/[0.07]">
                           <div
-                            className={`h-full rounded-full ${
+                            className={`h-full rounded-full transition-all ${
                               over
-                                ? 'bg-red-600'
-                                : b.bucket === 'savings'
-                                  ? 'bg-emerald-600'
-                                  : pct >= 85
-                                    ? 'bg-amber-500'
-                                    : 'bg-zinc-800 dark:bg-zinc-300'
+                                ? 'bg-rose-500'
+                                : isCurrentMonth && b.bucket !== 'savings' && (b.limit > 0 ? (spent / b.limit) * 100 : 0) > pacePct + 15
+                                  ? 'bg-amber-500'
+                                  : 'bg-emerald-500'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
+                          {isCurrentMonth && (
+                            <div
+                              title={`Calendar pace: ${Math.round(pacePct)}% (Day ${todayDay} of ${daysInMonth})`}
+                              className="absolute top-[-3px] bottom-[-3px] w-[2px] rounded-full bg-zinc-900/70 dark:bg-white/80"
+                              style={{ left: `${Math.min(99, Math.max(1, pacePct))}%` }}
+                            />
+                          )}
                         </div>
                       </div>
                     </div>
@@ -331,6 +432,7 @@ export function BudgetPage() {
               })}
             </div>
           </Card>
+          )}
         </div>
       </ViewStateGate>
 
@@ -373,6 +475,7 @@ function BudgetModal({
   const [bucket, setBucket] = useState<BudgetBucket>('needs');
   const [limit, setLimit] = useState('10000');
   const [notes, setNotes] = useState('');
+  const [sinkingFund, setSinkingFund] = useState(false);
   const [subs, setSubs] = useState<SubCategoryBudget[]>([]);
   const [newSubName, setNewSubName] = useState('');
   const [newSubLimit, setNewSubLimit] = useState('2000');
@@ -384,6 +487,7 @@ function BudgetModal({
     setBucket(initial.bucket ?? 'needs');
     setLimit(String(initial.limit ?? 10000));
     setNotes(initial.notes ?? '');
+    setSinkingFund(Boolean(initial.sinkingFund));
 
     if (initial.subCategories && initial.subCategories.length > 0) {
       setSubs(initial.subCategories);
@@ -419,6 +523,7 @@ function BudgetModal({
             bucket,
             limit: finalLimit,
             subCategories: subs.map((sc) => ({ name: sc.name.trim(), limit: Math.max(0, Number(sc.limit) || 0) })).filter((sc) => sc.name),
+            sinkingFund,
             notes: notes.trim() || undefined,
           });
         }}
@@ -543,8 +648,22 @@ function BudgetModal({
         </div>
 
         <Field label="Notes (optional)">
-          <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Includes annual buffer" />
+          <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Covers annual renewals or festivals" />
         </Field>
+        <label className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] px-3 py-2.5 text-xs cursor-pointer">
+          <div>
+            <div className="font-medium text-zinc-900 dark:text-zinc-100">Non-monthly sinking fund</div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Annualized target: <span className="font-mono pf-num">{formatINR(Math.max(0, Number(limit) || subsTotal) * 12)}/yr</span> (Insurance, Diwali, Travel)
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={sinkingFund}
+            onChange={(e) => setSinkingFund(e.target.checked)}
+            className="rounded border-zinc-300 dark:border-zinc-700 accent-emerald-600 h-4 w-4"
+          />
+        </label>
         <div className="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
           <Button variant="secondary" onClick={onClose}>
             Cancel

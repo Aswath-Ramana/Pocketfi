@@ -1,5 +1,6 @@
 import { authApi } from './api/authApi';
 import { BackendProfileDTO } from './api/contracts';
+import { LAST_TXNID_KEY } from './billing';
 import { runClerkSignOut } from './clerkSso';
 
 const PENDING_OTP_KEY = 'pocketfi.pending_otp.v1';
@@ -89,4 +90,24 @@ export async function logoutSession(): Promise<void> {
   await runClerkSignOut();
   clearAuthSession();
   clearPendingOtp();
+  // Clear user-scoped client caches & preferences on sign-out for shared-device hygiene
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && (k.startsWith('pf_reviewed_txs_') || k === LAST_TXNID_KEY)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Non-fatal
+  }
+  try {
+    if (typeof caches !== 'undefined') {
+      await caches.delete('pocketfi-api-v1');
+    }
+  } catch {
+    // Non-fatal
+  }
 }

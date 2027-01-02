@@ -14,6 +14,7 @@ import {
 import { PUBLIC_CALC_META } from '../mocks/marketingData';
 import { usePocketFi } from '../store/PocketFiContext';
 import { Button, Card, Field, Input, Textarea } from '../components/ui';
+import { ProductDemoShowcase } from '../components/marketing/ProductDemoShowcase';
 import {
   ABOUT_PHILOSOPHY,
   CANCELLATION_SECTIONS,
@@ -162,7 +163,7 @@ export function LandingPage() {
       <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-tight">Five ways PocketFi holds your money</h2>
+            <h2 className="font-display text-2xl font-bold tracking-tight">Five ways PocketFi brings your money into focus</h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
               Track, budget, plan, understand, and learn in one calm workspace.
             </p>
@@ -484,7 +485,7 @@ export function FeaturesPage() {
   return (
     <div className="space-y-10">
       <div className="max-w-2xl space-y-3">
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">Five ways PocketFi holds your money</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">Five ways PocketFi brings your money into focus</h1>
         <p className="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
           Track what comes in and goes out. Budget it. Plan ahead. Understand the whole picture. Learn as you go.
         </p>
@@ -522,6 +523,8 @@ export function FeaturesPage() {
           Open Calculators
         </Button>
       </div>
+
+      <ProductDemoShowcase className="pt-6 border-t border-zinc-200 dark:border-white/[0.08]" />
     </div>
   );
 }

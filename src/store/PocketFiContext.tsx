@@ -106,7 +106,8 @@ function parseLocationHash(): ParsedRoute {
   const [cleanPathRaw, queryPart] = pathPart.split('?');
   const cleanPath = cleanPathRaw || '/';
   const normalized = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
-  const queryTab = queryPart ? new URLSearchParams(queryPart).get('tab') ?? '' : '';
+  const queryParams = queryPart ? new URLSearchParams(queryPart) : null;
+  const queryTab = queryParams?.get('tab') ?? queryParams?.get('view') ?? '';
   const resolvedHash = anchorPart || queryTab;
   if (STATIC_VALID_PATHS.has(normalized)) {
     return { path: normalized as RoutePath, hash: resolvedHash };
@@ -173,6 +174,9 @@ interface PocketFiContextValue {
   deleteTransaction: (id: string) => void;
   bulkAddTransactions: (txs: Transaction[], importRec: ImportRecord) => void;
   bulkAddAssets: (holdings: AssetHolding[], importRec: ImportRecord) => void;
+  reviewedTxIds: Set<string>;
+  toggleTransactionReviewed: (id: string) => void;
+  markTransactionsReviewed: (ids: string[]) => void;
 
   // Budgets & Goals & FIRE
   upsertBudget: (budget: BudgetCategory) => void;
@@ -289,6 +293,61 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
   const [simulatedOffline, setSimulatedOffline] = useState(false);
   const [offlineQueue, setOfflineQueue] = useState<OfflineQueueItem[]>(() => getOfflineQueueItems());
   const [hasUsedPublicCalc, setHasUsedPublicCalc] = useState(false);
+
+  const reviewedStorageKey = `pf_reviewed_txs_${(state.profile.email || 'local').toLowerCase()}`;
+  const [reviewedTxList, setReviewedTxList] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('pf_reviewed_txs_local');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(reviewedStorageKey);
+      if (raw) setReviewedTxList(JSON.parse(raw) as string[]);
+    } catch {
+      // Non-fatal
+    }
+  }, [reviewedStorageKey]);
+
+  const persistReviewed = useCallback(
+    (next: string[]) => {
+      try {
+        localStorage.setItem(reviewedStorageKey, JSON.stringify(next));
+      } catch {
+        // Non-fatal
+      }
+    },
+    [reviewedStorageKey]
+  );
+
+  const reviewedTxIds = useMemo(() => new Set(reviewedTxList), [reviewedTxList]);
+
+  const toggleTransactionReviewed = useCallback(
+    (id: string) => {
+      setReviewedTxList((prev) => {
+        const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+        persistReviewed(next);
+        return next;
+      });
+    },
+    [persistReviewed]
+  );
+
+  const markTransactionsReviewed = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0) return;
+      setReviewedTxList((prev) => {
+        const merged = Array.from(new Set([...prev, ...ids]));
+        persistReviewed(merged);
+        return merged;
+      });
+    },
+    [persistReviewed]
+  );
 
   const isOffline = browserOffline || simulatedOffline;
   const entitlements = useMemo(
@@ -1273,6 +1332,9 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
       deleteTransaction,
       bulkAddTransactions,
       bulkAddAssets,
+      reviewedTxIds,
+      toggleTransactionReviewed,
+      markTransactionsReviewed,
       upsertBudget,
       deleteBudget,
       upsertGoal,
@@ -1340,6 +1402,9 @@ export function PocketFiProvider({ children }: { children: React.ReactNode }) {
       deleteTransaction,
       bulkAddTransactions,
       bulkAddAssets,
+      reviewedTxIds,
+      toggleTransactionReviewed,
+      markTransactionsReviewed,
       upsertBudget,
       deleteBudget,
       upsertGoal,

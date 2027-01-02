@@ -16,38 +16,39 @@ security = HTTPBearer(auto_error=False)
 _auth_log = logging.getLogger("pocketfi.auth")
 
 
+MAX_SESSION_HARD_CEILING_DAYS = 30
+
+
 def create_access_token(
     data: Dict[str, Any],
     expires_delta: Optional[timedelta] = None,
     *,
     session_until_logout: Optional[bool] = None,
 ) -> str:
-    """Create a signed PocketFi JWT. Default: no `exp` until sign-out (revoked via token_version)."""
+    """Create a signed PocketFi JWT. Always emits an `exp` claim (30-day ceiling if session_until_logout)."""
     to_encode = data.copy()
     now_utc = datetime.now(timezone.utc)
     to_encode["iat"] = now_utc
     until_logout = (
         settings.SESSION_UNTIL_SIGN_OUT if session_until_logout is None else session_until_logout
     )
-    if not until_logout:
+    if until_logout:
+        expire = now_utc + timedelta(days=MAX_SESSION_HARD_CEILING_DAYS)
+    else:
         expire = now_utc + (
             expires_delta if expires_delta else timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         )
-        to_encode["exp"] = expire
+    to_encode["exp"] = expire
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
 def decode_access_token(token: str) -> Dict[str, Any]:
     """Decode and verify a signed PocketFi JWT token."""
-    until_logout = settings.SESSION_UNTIL_SIGN_OUT
-    options: Dict[str, Any] = {"verify_signature": True}
-    if not until_logout:
-        options["require"] = ["exp"]
     return jwt.decode(
         token,
         settings.SECRET_KEY,
         algorithms=[settings.JWT_ALGORITHM],
-        options=options,
+        options={"verify_signature": True, "require": ["exp"]},
         verify_exp=True,
         leeway=30,
     )
@@ -158,9 +159,10 @@ def verify_clerk_token(token: str) -> Dict[str, Any]:
             detail="SSO session token has expired. Please sign in again.",
         )
     except Exception as exc:
+        _auth_log.warning("Clerk SSO token verification failed: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid or unverified SSO session token: {str(exc)}",
+            detail="Invalid or unverified SSO session token.",
         )
 
 

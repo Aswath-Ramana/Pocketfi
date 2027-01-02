@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.password import hash_password, verify_password, is_legacy_plaintext
+from app.core.password import hash_password, verify_password, is_legacy_plaintext, needs_rehash
 from app.models.user import Profile, OTPVerification, DeletedEmail
 from app.services.auth_security_service import rotate_otp_code
 from app.services.billing_pricing_service import ensure_login_upgrade_notification, start_wealth_trial
@@ -146,6 +146,9 @@ def _upsert_otp_record(
 def verify_user_password(db: Session, clean_email: str, password: str, profile: Profile) -> bool:
     if profile.password_hash:
         if verify_password(password, profile.password_hash):
+            if needs_rehash(profile.password_hash):
+                profile.password_hash = hash_password(password)
+                db.commit()
             return True
         if is_legacy_plaintext(profile.password_hash, password):
             profile.password_hash = hash_password(password)

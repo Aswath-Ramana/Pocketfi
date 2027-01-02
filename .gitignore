@@ -6,6 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+env.production
+env.*
+!env.example
 pocketfi/
 backend/.venv/
 **/__pycache__/

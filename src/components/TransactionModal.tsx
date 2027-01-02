@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { MessageSquareText } from 'lucide-react';
+import { ChevronDown, ChevronUp, MessageSquareText } from 'lucide-react';
 import { Transaction, TransactionType } from '../types';
 import { SAMPLE_SMS } from '../mocks/seedData';
 import { usePocketFi } from '../store/PocketFiContext';
@@ -134,6 +134,7 @@ export function TransactionModal({
   const [toAccountId, setToAccountId] = useState('');
   const [notes, setNotes] = useState('');
   const [exempt, setExempt] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const [error, setError] = useState('');
   const amountInputRef = useRef<HTMLInputElement>(null);
 
@@ -331,48 +332,61 @@ export function TransactionModal({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Category">
-            <Select value={category} onChange={(e) => handleCategoryChange(e.target.value)}>
-              {categoryOptions.map((c) => (
-                <option key={c.id} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Sub-Category">
-            <Select
-              value={subCategory}
-              onChange={(e) => setSubCategory(e.target.value)}
-              disabled={subCategoryOptions.length === 0}
-            >
-              {subCategoryOptions.length === 0 ? (
-                <option value="">No sub-categories</option>
-              ) : (
-                subCategoryOptions.map((sc) => (
-                  <option key={sc} value={sc}>
-                    {sc}
-                  </option>
-                ))
-              )}
-            </Select>
-          </Field>
-        </div>
-
-        <Field label="Notes (optional)">
-          <Textarea rows={2} placeholder="Add context or reimbursement tag..." value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Field label="Category">
+          <Select value={category} onChange={(e) => handleCategoryChange(e.target.value)}>
+            {categoryOptions.map((c) => (
+              <option key={c.id} value={c.name}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
         </Field>
 
-        <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={exempt}
-            onChange={(e) => setExempt(e.target.checked)}
-            className="rounded border-zinc-300 dark:border-zinc-700 accent-emerald-600"
-          />
-          Exclude from budgets and spending reports
-        </label>
+        {/* Progressive disclosure for secondary fields */}
+        <button
+          type="button"
+          onClick={() => setShowMore((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+        >
+          {showMore ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {showMore ? 'Hide extra details' : 'More details (sub-category, notes, exempt)'}
+        </button>
+
+        {showMore && (
+          <div className="space-y-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50/50 dark:bg-[#090d12]/50 p-3">
+            <Field label="Sub-Category">
+              <Select
+                value={subCategory}
+                onChange={(e) => setSubCategory(e.target.value)}
+                disabled={subCategoryOptions.length === 0}
+              >
+                {subCategoryOptions.length === 0 ? (
+                  <option value="">No sub-categories</option>
+                ) : (
+                  subCategoryOptions.map((sc) => (
+                    <option key={sc} value={sc}>
+                      {sc}
+                    </option>
+                  ))
+                )}
+              </Select>
+            </Field>
+
+            <Field label="Notes (optional)">
+              <Textarea rows={2} placeholder="Add context or reimbursement tag..." value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </Field>
+
+            <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={exempt}
+                onChange={(e) => setExempt(e.target.checked)}
+                className="rounded border-zinc-300 dark:border-zinc-700 accent-emerald-600"
+              />
+              Exclude from budgets and spending reports
+            </label>
+          </div>
+        )}
 
         {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
 

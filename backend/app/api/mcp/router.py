@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.mcp.keys import API_KEY_PREFIX, hash_api_key, mcp_rate_limiter
 from app.api.mcp.tools import TOOL_DEFINITIONS, ToolNotAllowedError, execute_read_only_tool
 from app.core.database import get_db
+from app.core.security import _set_rls_user_context
 from app.models.mcp import McpAccessLog, McpApiKey
 
 router = APIRouter(tags=["MCP Server"])
@@ -62,6 +63,7 @@ def _authenticate_mcp_key(request: Request, db: Session) -> McpApiKey:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or revoked MCP API key.",
         )
+    _set_rls_user_context(db, api_key.user_id)
     return api_key
 
 

@@ -172,6 +172,7 @@ export function ImportPage() {
   const { state, dataViewMode, setDataViewMode, pushToast, navigate, refreshData } = usePocketFi();
 
   const [step, setStep] = useState<WizardStep>(1);
+  const [selectedSource, setSelectedSource] = useState<string>('HDFC Bank');
   const [intent, setIntent] = useState<'transactions' | 'holdings'>('transactions');
   const [fileName, setFileName] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -442,10 +443,53 @@ export function ImportPage() {
           {step === 1 && (
             <Card className="p-6 space-y-5">
               <div>
-                <h2 className="text-base font-semibold">1. Choose Import Intent</h2>
+                <h2 className="text-base font-semibold">1. Choose Source & Import Intent</h2>
                 <p className="text-sm text-zinc-500 mt-1">
-                  Upload your bank, card, or broker statement (<span className="font-mono">.xlsx</span>, <span className="font-mono">.xls</span>, <span className="font-mono">.csv</span>, <span className="font-mono">.pdf</span>, <span className="font-mono">.tsv</span>).
+                  Pick your bank, broker, or statement type. Supported formats:
                 </p>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  {['.xlsx', '.xls', '.csv', '.pdf', '.tsv'].map((fmt) => (
+                    <span
+                      key={fmt}
+                      className="font-mono text-[10px] px-2 py-0.5 rounded-full border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-white/[0.04] text-zinc-600 dark:text-zinc-300"
+                    >
+                      {fmt}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {[
+                  { name: 'HDFC Bank', hint: 'Transactions', targetIntent: 'transactions' as const },
+                  { name: 'ICICI Bank', hint: 'Transactions', targetIntent: 'transactions' as const },
+                  { name: 'SBI', hint: 'Transactions', targetIntent: 'transactions' as const },
+                  { name: 'Axis Bank', hint: 'Transactions', targetIntent: 'transactions' as const },
+                  { name: 'Zerodha', hint: 'Holdings / Console', targetIntent: 'holdings' as const },
+                  { name: 'Groww', hint: 'Holdings / MF', targetIntent: 'holdings' as const },
+                  { name: 'CAMS / KFintech CAS', hint: 'Consolidated MF', targetIntent: 'holdings' as const },
+                  { name: 'Other CSV/XLSX', hint: 'Any statement', targetIntent: intent },
+                ].map((src) => {
+                  const active = selectedSource === src.name;
+                  return (
+                    <button
+                      key={src.name}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSource(src.name);
+                        setIntent(src.targetIntent);
+                      }}
+                      className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10 text-zinc-900 dark:text-zinc-50'
+                          : 'border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#090d12]/40 hover:border-zinc-400 dark:hover:border-white/[0.2]'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold truncate">{src.name}</div>
+                      <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">{src.hint}</div>
+                    </button>
+                  );
+                })}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button

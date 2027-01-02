@@ -49,7 +49,7 @@ interface NavEntry {
 
 const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
   {
-    heading: 'Overview',
+    heading: 'Track',
     items: [
       {
         label: 'Overview',
@@ -57,11 +57,6 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         icon: LayoutDashboard,
         match: (p) => p === '/app/overview',
       },
-    ],
-  },
-  {
-    heading: 'My Money',
-    items: [
       {
         label: 'Transactions',
         path: '/app/ledger',
@@ -74,16 +69,10 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         icon: Wallet,
         match: (p) => p === '/app/budget',
       },
-      {
-        label: 'Import',
-        path: '/app/import',
-        icon: FileUp,
-        match: (p) => p === '/app/import',
-      },
     ],
   },
   {
-    heading: 'Plan',
+    heading: 'Grow',
     items: [
       {
         label: 'Portfolio',
@@ -104,27 +93,33 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         icon: Flame,
         match: (p) => p === '/app/fire',
       },
-      {
-        label: 'Calculators',
-        path: '/app/calculators',
-        icon: Calculator,
-        match: (p) => p === '/app/calculators',
-      },
     ],
   },
   {
     heading: 'Intelligence',
     items: [
       {
-        label: 'Arthur',
+        label: 'Arthur AI',
         path: '/app/arthur',
         icon: Sparkles,
         match: (p) => p === '/app/arthur',
       },
+      {
+        label: 'Calculators',
+        path: '/app/calculators',
+        icon: Calculator,
+        match: (p) => p === '/app/calculators',
+      },
+      {
+        label: 'Import',
+        path: '/app/import',
+        icon: FileUp,
+        match: (p) => p === '/app/import',
+      },
     ],
   },
   {
-    heading: 'Learn',
+    heading: 'Workspace',
     items: [
       {
         label: 'Learning',
@@ -137,6 +132,18 @@ const SIDEBAR_SECTIONS: { heading: string; items: NavEntry[] }[] = [
         path: '/app/help',
         icon: HelpCircle,
         match: (p) => p === '/app/help',
+      },
+      {
+        label: 'Feedback',
+        path: '/app/feedback',
+        icon: MessageSquare,
+        match: (p) => p === '/app/feedback',
+      },
+      {
+        label: 'Settings',
+        path: '/app/settings',
+        icon: Settings,
+        match: (p) => p === '/app/settings',
       },
     ],
   },
@@ -172,6 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     navigate,
     commandOpen,
     setCommandOpen,
+    setGlobalModal,
     setQuickAddOpen,
     setTheme,
     togglePrivacyMask,
@@ -197,6 +205,49 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setOpenMenu(null);
     }
   }, [commandOpen]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenMenu(null);
+        setMoreOpen(false);
+        setCommandOpen(false);
+        setQuickAddOpen(false);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase();
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setOpenMenu(null);
+        setGlobalModal('add_tx');
+      } else if (e.key === '/') {
+        e.preventDefault();
+        setOpenMenu(null);
+        if (route.path === '/app/assets') {
+          const el = document.querySelector<HTMLInputElement>('[data-pf-search="portfolio"], input[type="search"]');
+          el?.focus();
+        } else {
+          if (route.path !== '/app/ledger') navigate('/app/ledger');
+          setTimeout(() => {
+            const el = document.querySelector<HTMLInputElement>('[data-pf-search="ledger"], input[type="search"], input[placeholder*="Search" i]');
+            el?.focus();
+          }, 80);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate, route.path, setCommandOpen, setGlobalModal, setQuickAddOpen]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -239,7 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`min-h-screen flex bg-[#f8f9fa] dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 ${
+      className={`min-h-screen flex bg-[#f8f9fa] dark:bg-[#090d12] text-zinc-900 dark:text-zinc-100 ${
         state.density === 'compact' ? 'density-compact' : 'density-cozy'
       }`}
     >
@@ -302,35 +353,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        {/* Footer links */}
-        <div className="border-t border-zinc-200 dark:border-zinc-800 px-2.5 py-2.5 space-y-0.5 shrink-0">
-          {[
-            { label: 'Feedback', path: '/app/feedback' as RoutePath, icon: MessageSquare },
-            { label: 'Settings', path: '/app/settings' as RoutePath, icon: Settings },
-            ...(state.profile.role === 'admin'
-              ? [{ label: 'Admin', path: '/app/admin' as RoutePath, icon: Shield }]
-              : []),
-          ].map((item) => {
-            const Icon = item.icon;
-            const active = route.path === item.path;
-            return (
-              <button
-                key={item.path}
-                type="button"
-                title={collapsed ? item.label : undefined}
-                onClick={() => navigate(item.path)}
-                className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
-                } ${collapsed ? 'justify-center' : ''}`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </button>
-            );
-          })}
-        </div>
+        {/* Footer: Admin only (Feedback & Settings live in Workspace group) */}
+        {state.profile.role === 'admin' && (
+          <div className="border-t border-zinc-200 dark:border-white/[0.07] px-2.5 py-2.5 shrink-0">
+            <button
+              type="button"
+              title={collapsed ? 'Admin' : undefined}
+              onClick={() => navigate('/app/admin')}
+              className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                route.path === '/app/admin'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05] hover:text-zinc-900 dark:hover:text-zinc-100'
+              } ${collapsed ? 'justify-center' : ''}`}
+            >
+              <Shield className="h-4 w-4 shrink-0" />
+              {!collapsed && <span className="truncate">Admin</span>}
+            </button>
+          </div>
+        )}
       </aside>
 
       {/* Single vertical scroll container beside sidebar */}
@@ -371,12 +411,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
             <button
               type="button"
+              title="Command palette (⌘K) · Press N to add entry · / to search"
               onClick={() => setCommandOpen(true)}
-              className="hidden sm:flex items-center gap-2 h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer whitespace-nowrap"
+              className="hidden sm:flex items-center gap-2 h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#090d12] text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer whitespace-nowrap"
             >
               <Search className="h-3.5 w-3.5" />
               <span>Search</span>
-              <span className="font-mono text-[10px] text-zinc-400 ml-2">⌘K</span>
+              <span className="font-mono text-[10px] text-zinc-400 ml-2 px-1 py-0.5 rounded border border-zinc-200 dark:border-white/[0.1]">⌘K</span>
+            </button>
+            <button
+              type="button"
+              title="Add transaction (N)"
+              onClick={() => setGlobalModal('add_tx')}
+              className="hidden md:flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add</span>
+              <span className="font-mono text-[10px] bg-white/15 px-1 rounded">N</span>
             </button>
             <button
               type="button"

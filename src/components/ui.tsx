@@ -14,7 +14,7 @@ export function Card({
   return (
     <div
       id={id}
-      className={`rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 ${className}`}
+      className={`rounded-xl border border-zinc-200 dark:border-white/[0.07] bg-white dark:bg-[#111822] ${className}`}
     >
       {children}
     </div>

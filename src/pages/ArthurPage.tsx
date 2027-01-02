@@ -73,6 +73,9 @@ function computeLocalReview(transactions: Transaction[], period: ReviewPeriod) {
   };
 }
 
+import { computePortfolioSummary } from '../utils/finance';
+import { currentMonthKey, formatINRCompact } from '../utils/format';
+
 export function ArthurPage() {
   const {
     state,
@@ -87,6 +90,30 @@ export function ArthurPage() {
 
   const [input, setInput] = useState('');
   const [reviewPeriod, setReviewPeriod] = useState<ReviewPeriod>('monthly');
+  const [tone, setTone] = useState<'analyst' | 'coach'>(() => {
+    try {
+      return localStorage.getItem('pf_arthur_tone') === 'coach' ? 'coach' : 'analyst';
+    } catch {
+      return 'analyst';
+    }
+  });
+
+  const handleToneChange = (next: 'analyst' | 'coach') => {
+    setTone(next);
+    try {
+      localStorage.setItem('pf_arthur_tone', next);
+    } catch {
+      // Non-fatal
+    }
+  };
+
+  const portfolio = useMemo(
+    () => computePortfolioSummary(state.accounts, state.assets, state.liabilities),
+    [state.accounts, state.assets, state.liabilities]
+  );
+  const currentMonthLabel = new Date(`${currentMonthKey()}-01T00:00:00`).toLocaleDateString('en-IN', {
+    month: 'short',
+  });
 
   const review = useMemo(
     () => computeLocalReview(state.transactions, reviewPeriod),
@@ -96,16 +123,17 @@ export function ArthurPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
-    sendArthurPrompt(input);
+    const tonePrefix = tone === 'coach' ? '[Tone: encouraging coach] ' : '[Tone: concise analyst] ';
+    sendArthurPrompt(`${tonePrefix}${input.trim()}`);
     setInput('');
   };
 
   return (
-    <div className="space-y-[var(--section-gap,1.5rem)] max-w-4xl mx-auto">
-      {/* Quota Meter Card */}
-      <Card className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-[var(--section-gap,1.5rem)]">
+      {/* Quota & Tone Header Card */}
+      <Card className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="min-w-0">
@@ -118,97 +146,58 @@ export function ArthurPage() {
               )}
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Every change is drafted as a Proposal Review Card and requires your approval.
+              Grounded in {formatINRCompact(portfolio.netWorth, { masked: state.profile.privacyMasked })} Net Worth · {currentMonthLabel} Ledger · {state.budgets.length} Budgets · {state.goals.length} Goals
             </p>
           </div>
         </div>
-        <div className="sm:w-56 space-y-2 shrink-0">
-          <UsageMeter
-            label="Monthly Quota"
-            used={state.arthurQuotaUsed}
-            limit={entitlements.arthurMonthlyLimit}
-          />
-          {state.arthurQuotaUsed >= entitlements.arthurMonthlyLimit && (
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="inline-flex rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#090d12] p-0.5 text-[11px]">
             <button
               type="button"
-              onClick={() => openPaywall('Upgrade to Pro for 50 Arthur AI prompts per month.')}
-              className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-            >
-              Upgrade for higher quota
-            </button>
-          )}
-        </div>
-      </Card>
-
-      {/* Compact Deterministic Periodic Review Card */}
-      <Card className="p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Periodic Review
-            </h2>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck className="h-3 w-3" />
-              Deterministic
-            </span>
-          </div>
-          <div className="inline-flex rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-0.5">
-            {(['daily', 'weekly', 'monthly'] as ReviewPeriod[]).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setReviewPeriod(p)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors cursor-pointer ${
-                  reviewPeriod === p
-                    ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-          <div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Income</div>
-            <div className="font-mono tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              {formatInr(review.income)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Expenses</div>
-            <div className="font-mono tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              {formatInr(review.expenses)}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Net Cash Flow</div>
-            <div
-              className={`font-mono tabular-nums text-sm font-semibold ${
-                review.net >= 0
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-rose-600 dark:text-rose-400'
+              onClick={() => handleToneChange('analyst')}
+              className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
+                tone === 'analyst'
+                  ? 'bg-white dark:bg-[#182230] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
               }`}
             >
-              {formatInr(review.net)}
-            </div>
+              Concise Analyst
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToneChange('coach')}
+              className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
+                tone === 'coach'
+                  ? 'bg-white dark:bg-[#182230] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+              }`}
+            >
+              Encouraging Coach
+            </button>
           </div>
-          <div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Savings Rate</div>
-            <div className="font-mono tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              {review.savingsRate !== null ? `${review.savingsRate}%` : '—'}
-            </div>
+          <div className="sm:w-48">
+            <UsageMeter
+              label="Monthly Quota"
+              used={state.arthurQuotaUsed}
+              limit={entitlements.arthurMonthlyLimit}
+            />
+            {state.arthurQuotaUsed >= entitlements.arthurMonthlyLimit && (
+              <button
+                type="button"
+                onClick={() => openPaywall('Upgrade to Pro for 500 Arthur AI prompts per month.')}
+                className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer mt-1"
+              >
+                Upgrade for higher quota
+              </button>
+            )}
           </div>
         </div>
-
-        <ul className="space-y-1 border-t border-zinc-200 dark:border-zinc-800 pt-2.5 text-xs text-zinc-600 dark:text-zinc-400">
-          {review.highlights.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
       </Card>
+
+      {/* Desktop 2-Pane Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* LEFT PANE: Chat & Composer */}
+        <div className="lg:col-span-8 space-y-4 min-w-0">
 
       <ViewStateGate
         mode={dataViewMode}
@@ -352,21 +341,8 @@ export function ArthurPage() {
         </div>
       </ViewStateGate>
 
-      {/* Quick Suggestions & Composer */}
-      <Card className="p-4 space-y-3">
-        <div className="flex flex-wrap gap-2">
-          {ARTHUR_QUICK_PROMPTS.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              onClick={() => sendArthurPrompt(prompt)}
-              className="px-3 py-1.5 text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 hover:border-emerald-600 dark:hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-
+      {/* Composer */}
+      <Card className="p-4">
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
           <Input
             placeholder="Ask Arthur to analyze spending, draft a transaction, or adjust SIPs..."
@@ -388,6 +364,96 @@ export function ArthurPage() {
           </Button>
         </form>
       </Card>
+      </div>
+
+      {/* RIGHT PANE: Live Digest & Balanced 2x2 Diagnostic Prompts */}
+      <div className="lg:col-span-4 space-y-4 min-w-0">
+        <Card className="p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Periodic Review
+              </h2>
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                <ShieldCheck className="h-3 w-3" />
+                Live
+              </span>
+            </div>
+            <div className="inline-flex rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#090d12] p-0.5">
+              {(['daily', 'weekly', 'monthly'] as ReviewPeriod[]).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setReviewPeriod(p)}
+                  className={`px-2 py-1 text-[11px] font-medium rounded-md capitalize transition-colors cursor-pointer ${
+                    reviewPeriod === p
+                      ? 'bg-white dark:bg-[#182230] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Income</div>
+              <div className="font-mono pf-num text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                {formatInr(review.income)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Expenses</div>
+              <div className="font-mono pf-num text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                {formatInr(review.expenses)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Net Cash Flow</div>
+              <div
+                className={`font-mono pf-num text-sm font-semibold ${
+                  review.net >= 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {formatInr(review.net)}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-zinc-500 dark:text-zinc-400">Savings Rate</div>
+              <div className="font-mono pf-num text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                {review.savingsRate !== null ? `${review.savingsRate}%` : '—'}
+              </div>
+            </div>
+          </div>
+
+          <ul className="space-y-1 border-t border-zinc-200 dark:border-white/[0.08] pt-2.5 text-xs text-zinc-600 dark:text-zinc-400">
+            {review.highlights.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card className="p-4 space-y-3">
+          <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Quick Diagnostics</div>
+          <div className="grid grid-cols-2 gap-2">
+            {ARTHUR_QUICK_PROMPTS.slice(0, 4).map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => sendArthurPrompt(prompt)}
+                className="p-2.5 text-left text-[11px] leading-snug rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#090d12]/60 text-zinc-700 dark:text-zinc-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        </Card>
+      </div>
+      </div>
     </div>
   );
 }

@@ -101,6 +101,50 @@ export function GoalsFirePage() {
     simulation.targetFireCorpus
   );
 
+  // Boosted +₹10,000/mo SIP scenario for 2-column compare card
+  const boostedSimulation = useMemo(
+    () =>
+      runFireMonteCarlo({
+        ...effectiveFireFacts,
+        monthlySip: effectiveFireFacts.monthlySip + 10000,
+      }),
+    [effectiveFireFacts]
+  );
+
+  // Visual milestone pins (active Goals + Loan Payoff age)
+  const milestonePins = useMemo(() => {
+    const thisYear = new Date().getFullYear();
+    const curAge = effectiveFireFacts.currentAge;
+    const maxAge = effectiveFireFacts.lifeExpectancy;
+    const pins: { age: number; label: string; color: string }[] = [];
+    const usedAges = new Set<number>([effectiveFireFacts.targetRetirementAge]);
+    const isTooClose = (candidate: number) =>
+      Array.from(usedAges).some((a) => Math.abs(a - candidate) < 3);
+
+    for (const g of state.goals.slice(0, 2)) {
+      const targetYear = Number(g.targetDate?.slice(0, 4));
+      if (!Number.isFinite(targetYear) || targetYear <= thisYear) continue;
+      const gAge = curAge + (targetYear - thisYear);
+      if (gAge >= curAge + 3 && gAge < maxAge && !isTooClose(gAge)) {
+        usedAges.add(gAge);
+        pins.push({
+          age: gAge,
+          label: g.name.length > 12 ? `${g.name.slice(0, 11)}…` : g.name,
+          color: '#0ea5e9',
+        });
+      }
+    }
+    const maxLoanMonths = state.liabilities.reduce((m, l) => Math.max(m, l.tenureMonthsRemaining || 0), 0);
+    if (maxLoanMonths > 12) {
+      const payoffAge = curAge + Math.round(maxLoanMonths / 12);
+      if (payoffAge >= curAge + 3 && payoffAge < maxAge && !isTooClose(payoffAge)) {
+        usedAges.add(payoffAge);
+        pins.push({ age: payoffAge, label: 'Debt-free', color: '#10b981' });
+      }
+    }
+    return pins;
+  }, [state.goals, state.liabilities, effectiveFireFacts.currentAge, effectiveFireFacts.lifeExpectancy, effectiveFireFacts.targetRetirementAge]);
+
   const investmentAlloc = useMemo(() => {
     const liquidCats: AssetCategory[] = ['equity', 'mutual_fund', 'debt', 'fd', 'gold', 'epf_ppf', 'cash'];
     const filtered = state.assets.filter((a) => liquidCats.includes(a.category));
@@ -423,6 +467,70 @@ export function GoalsFirePage() {
               </Card>
 
               <div className="lg:col-span-8 space-y-4 min-w-0">
+                {/* Live Simulation Rail */}
+                <Card className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-zinc-500 dark:text-zinc-400">FIRE Age</span>
+                      <span className="font-mono pf-num font-semibold text-zinc-900 dark:text-zinc-100">{state.fireFacts.targetRetirementAge} yrs</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={Math.max(30, state.fireFacts.currentAge + 1)}
+                      max={65}
+                      step={1}
+                      value={state.fireFacts.targetRetirementAge}
+                      onChange={(e) => updateFireFacts({ targetRetirementAge: Number(e.target.value) })}
+                      className="w-full accent-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-zinc-500 dark:text-zinc-400">Monthly SIP</span>
+                      <span className="font-mono pf-num font-semibold text-zinc-900 dark:text-zinc-100">{formatINRCompact(state.fireFacts.monthlySip)}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={500000}
+                      step={5000}
+                      value={Math.min(500000, state.fireFacts.monthlySip)}
+                      onChange={(e) => updateFireFacts({ monthlySip: Number(e.target.value) })}
+                      className="w-full accent-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-zinc-500 dark:text-zinc-400">Exp. Return</span>
+                      <span className="font-mono pf-num font-semibold text-zinc-900 dark:text-zinc-100">{state.fireFacts.expectedReturn.toFixed(1)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={6}
+                      max={15}
+                      step={0.5}
+                      value={state.fireFacts.expectedReturn}
+                      onChange={(e) => updateFireFacts({ expectedReturn: Number(e.target.value) })}
+                      className="w-full accent-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-zinc-500 dark:text-zinc-400">Safe Withdrawal</span>
+                      <span className="font-mono pf-num font-semibold text-zinc-900 dark:text-zinc-100">{state.fireFacts.safeWithdrawalRate.toFixed(2)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={2.5}
+                      max={5}
+                      step={0.25}
+                      value={state.fireFacts.safeWithdrawalRate}
+                      onChange={(e) => updateFireFacts({ safeWithdrawalRate: Number(e.target.value) })}
+                      className="w-full accent-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                </Card>
+
                 <Card className="p-[var(--card-pad,1.25rem)]">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
@@ -472,7 +580,7 @@ export function GoalsFirePage() {
                   </div>
                   <div className="h-[320px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={chartData} margin={{ top: 20, right: 16, left: 16, bottom: 4 }}>
+                      <AreaChart data={chartData} margin={{ top: 28, right: 20, left: 20, bottom: 4 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.18)" vertical={false} />
                         <XAxis
                           dataKey="age"
@@ -489,7 +597,7 @@ export function GoalsFirePage() {
                           tickFormatter={(v) => (masked ? '••' : formatINRCompact(v))}
                           axisLine={false}
                           tickLine={false}
-                          width={84}
+                          width={90}
                         />
                         <Tooltip
                           labelFormatter={(age) => `Age ${age}`}
@@ -502,8 +610,23 @@ export function GoalsFirePage() {
                           x={state.fireFacts.targetRetirementAge}
                           stroke="#52525b"
                           strokeDasharray="4 4"
-                          label={{ value: 'Retire', position: 'top', fontSize: 11, fill: '#71717a' }}
+                          label={{ value: 'FIRE', position: 'top', fontSize: 11, fill: '#94a3b8' }}
                         />
+                        {milestonePins.map((pin, idx) => (
+                          <ReferenceLine
+                            key={`${pin.label}_${pin.age}`}
+                            x={pin.age}
+                            stroke={pin.color}
+                            strokeDasharray="2 3"
+                            label={{
+                              value: pin.label,
+                              position: 'top',
+                              dy: idx % 2 === 0 ? -4 : -16,
+                              fontSize: 10,
+                              fill: pin.color,
+                            }}
+                          />
+                        ))}
                         <Area type="monotone" dataKey="p90" stroke="#0284c7" fill="#0284c7" fillOpacity={0.12} strokeWidth={1.5} />
                         <Area type="monotone" dataKey="p50" stroke="#059669" fill="#059669" fillOpacity={0.18} strokeWidth={2.5} />
                         <Area type="monotone" dataKey="p10" stroke="#71717a" fill="#71717a" fillOpacity={0.12} strokeWidth={1.5} strokeDasharray="4 3" />
@@ -511,6 +634,36 @@ export function GoalsFirePage() {
                     </ResponsiveContainer>
                   </div>
                 </Card>
+
+                {/* 2-Column Scenario Compare Card */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Card className="p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Current Plan</span>
+                      <span className="font-mono pf-num text-[11px] text-zinc-500">{formatINRCompact(effectiveFireFacts.monthlySip)}/mo SIP</span>
+                    </div>
+                    <div className="font-mono pf-num text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+                      {formatINRCompact(simulation.projectedMedianAtRetirement, { masked })}
+                    </div>
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Median at age {effectiveFireFacts.targetRetirementAge} · {formatPercent(simulation.successRate)} success odds
+                    </div>
+                  </Card>
+                  <Card className="p-4 space-y-2 border-emerald-200 dark:border-emerald-500/25 bg-emerald-50/40 dark:bg-emerald-500/[0.05]">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">+₹10,000/mo SIP Boost</span>
+                      <span className="font-mono pf-num text-[11px] text-emerald-600 dark:text-emerald-400">
+                        +{formatINRCompact(Math.max(0, boostedSimulation.projectedMedianAtRetirement - simulation.projectedMedianAtRetirement), { masked })}
+                      </span>
+                    </div>
+                    <div className="font-mono pf-num text-xl font-semibold text-emerald-700 dark:text-emerald-300">
+                      {formatINRCompact(boostedSimulation.projectedMedianAtRetirement, { masked })}
+                    </div>
+                    <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
+                      Success odds: {formatPercent(boostedSimulation.successRate)} (+{Math.max(0, boostedSimulation.successRate - simulation.successRate).toFixed(1)} pp)
+                    </div>
+                  </Card>
+                </div>
 
                 {/* Expandable Detailed Outcome Cards */}
                 <div className="space-y-2.5">

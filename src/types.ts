@@ -100,7 +100,7 @@ export interface ImportReviewTxRow {
 }
 
 export type AssetsTab = 'accounts' | 'assets' | 'liabilities';
-export type LedgerTab = 'all' | 'income' | 'expense' | 'transfer' | 'charts';
+export type LedgerTab = 'all' | 'needs_review' | 'recurring' | 'income' | 'expense' | 'transfer' | 'charts';
 export type GoalsTab = 'goals' | 'fire';
 export type SettingsTab =
   | 'profile'
@@ -208,6 +208,7 @@ export interface BudgetCategory {
   bucket: BudgetBucket;
   limit: number;
   subCategories?: SubCategoryBudget[];
+  sinkingFund?: boolean;
   notes?: string;
 }
 

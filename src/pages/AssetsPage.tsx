@@ -100,6 +100,8 @@ export function AssetsPage() {
   const [snapshotAsset, setSnapshotAsset] = useState<AssetHolding | null>(null);
   const [liabilityModal, setLiabilityModal] = useState<Partial<Liability> | null>(null);
   const [confirmDel, setConfirmDel] = useState<{ kind: AssetsTab; id: string; label: string } | null>(null);
+  const [quickEditAccountId, setQuickEditAccountId] = useState<string | null>(null);
+  const [quickEditValue, setQuickEditValue] = useState('');
 
   const portfolioSummary = useMemo(
     () => computePortfolioSummary(state.accounts, state.assets, state.liabilities),
@@ -113,6 +115,29 @@ export function AssetsPage() {
   const totalLiabilities = portfolioSummary.totalLiabilities;
   const netWorth = portfolioSummary.netWorth;
   const debtToAssetRatio = portfolioSummary.debtToAssetRatio;
+
+  const liquidityBreakdown = useMemo(() => {
+    const liquidCats = new Set<AssetCategory>(['cash']);
+    const marketCats = new Set<AssetCategory>(['equity', 'mutual_fund', 'gold', 'sgb', 'crypto', 'debt']);
+    let liquid = portfolioSummary.standaloneAccountBalances;
+    let market = 0;
+    let illiquid = 0;
+    for (const a of state.assets) {
+      if (liquidCats.has(a.category)) liquid += a.currentValue;
+      else if (marketCats.has(a.category)) market += a.currentValue;
+      else illiquid += a.currentValue;
+    }
+    const gross = Math.max(0, liquid + market + illiquid);
+    return {
+      liquid,
+      market,
+      illiquid,
+      gross,
+      liquidPct: gross > 0 ? (liquid / gross) * 100 : 0,
+      marketPct: gross > 0 ? (market / gross) * 100 : 0,
+      illiquidPct: gross > 0 ? (illiquid / gross) * 100 : 0,
+    };
+  }, [state.assets, portfolioSummary.standaloneAccountBalances]);
   const totalMonthlyEmi = useMemo(
     () => state.liabilities.filter((l) => l.type !== 'credit_card').reduce((s, l) => s + l.emi, 0),
     [state.liabilities]
@@ -142,6 +167,58 @@ export function AssetsPage() {
 
   return (
     <div className="space-y-[var(--section-gap,1.5rem)]">
+      {/* Persistent Kubera-style Wealth & Liquidity Breakdown Bar */}
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Gross Assets</div>
+            <div className="mt-1 font-mono pf-num text-lg sm:text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+              {formatINRCompact(totalAssets, { masked })}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Total Liabilities</div>
+            <div className="mt-1 font-mono pf-num text-lg sm:text-xl font-semibold text-rose-600 dark:text-rose-400">
+              {formatINRCompact(totalLiabilities, { masked })}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Net Worth</div>
+            <div className={`mt-1 font-mono pf-num text-lg sm:text-xl font-semibold ${netWorth >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+              {formatINRCompact(netWorth, { masked })}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Debt-to-Asset</div>
+            <div className="mt-1 font-mono pf-num text-lg sm:text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+              {debtToAssetRatio !== null ? formatPercent(debtToAssetRatio) : '—'}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-zinc-100 dark:bg-white/[0.06]">
+            <div className="h-full bg-emerald-500" style={{ width: `${liquidityBreakdown.liquidPct}%` }} />
+            <div className="h-full bg-sky-500" style={{ width: `${liquidityBreakdown.marketPct}%` }} />
+            <div className="h-full bg-amber-500" style={{ width: `${liquidityBreakdown.illiquidPct}%` }} />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-sm bg-emerald-500" />
+              Liquid Cash <strong className="font-mono pf-num text-zinc-900 dark:text-zinc-100">{formatINRCompact(liquidityBreakdown.liquid, { masked })}</strong> ({formatPercent(liquidityBreakdown.liquidPct)})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-sm bg-sky-500" />
+              Market Investments <strong className="font-mono pf-num text-zinc-900 dark:text-zinc-100">{formatINRCompact(liquidityBreakdown.market, { masked })}</strong> ({formatPercent(liquidityBreakdown.marketPct)})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-sm bg-amber-500" />
+              Locked / Illiquid <strong className="font-mono pf-num text-zinc-900 dark:text-zinc-100">{formatINRCompact(liquidityBreakdown.illiquid, { masked })}</strong> ({formatPercent(liquidityBreakdown.illiquidPct)})
+            </span>
+          </div>
+        </div>
+      </Card>
+
       {/* Top tab bar & CTA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <SegmentedTabs<AssetsTab>
@@ -216,8 +293,46 @@ export function AssetsPage() {
                             {acc.type.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className={`px-4 py-3 text-right font-mono tabular-nums font-medium ${acc.type === 'credit_card' && acc.balance < 0 ? 'text-red-600 dark:text-red-400' : ''}`}>
-                          {formatINR(acc.balance, { masked })}
+                        <td className={`px-4 py-3 text-right font-mono pf-num font-medium relative ${acc.type === 'credit_card' && acc.balance < 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>
+                          {quickEditAccountId === acc.id ? (
+                            <form
+                              className="inline-flex items-center gap-1.5 justify-end"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const parsed = Number(quickEditValue);
+                                if (Number.isFinite(parsed)) {
+                                  upsertAccount({ ...acc, balance: parsed, lastUpdated: todayISO() });
+                                  pushToast('Balance updated', `${acc.name} → ${formatINR(parsed)}`, 'success');
+                                }
+                                setQuickEditAccountId(null);
+                              }}
+                            >
+                              <Input
+                                type="number"
+                                step="any"
+                                autoFocus
+                                value={quickEditValue}
+                                onChange={(e) => setQuickEditValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') setQuickEditAccountId(null);
+                                }}
+                                className="w-28 h-8 text-right font-mono pf-num text-xs"
+                              />
+                              <Button type="submit" size="sm" className="h-8 px-2">Save</Button>
+                            </form>
+                          ) : (
+                            <button
+                              type="button"
+                              title="Click to quick-update balance"
+                              onClick={() => {
+                                setQuickEditAccountId(acc.id);
+                                setQuickEditValue(String(acc.balance));
+                              }}
+                              className="hover:text-emerald-600 dark:hover:text-emerald-400 underline-offset-4 hover:underline cursor-pointer"
+                            >
+                              {formatINR(acc.balance, { masked })}
+                            </button>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-1">

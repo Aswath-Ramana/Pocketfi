@@ -1,5 +1,20 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Calculator, Sparkles } from 'lucide-react';
+import {
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Calculator,
+  Compass,
+  Flame,
+  Landmark,
+  PieChart,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { PUBLIC_ARTICLES, PUBLIC_CALC_META } from '../mocks/marketingData';
 import { usePocketFi } from '../store/PocketFiContext';
 import { CalcSlug } from '../types';
@@ -57,22 +72,37 @@ export function PublicToolsHubPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {PUBLIC_CALC_META.map((calc) => (
-          <Card key={calc.slug} className="p-5 flex flex-col justify-between gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {PUBLIC_CALC_META.map((calc, idx) => {
+          const CALC_ICONS = [
+            Flame,
+            TrendingUp,
+            Sparkles,
+            Activity,
+            Target,
+            Landmark,
+            Wallet,
+            ShieldCheck,
+            PieChart,
+            Compass,
+          ];
+          const Icon = CALC_ICONS[idx % CALC_ICONS.length] ?? Calculator;
+          return (
+          <Card key={calc.slug} className="p-4 flex flex-col justify-between gap-4">
             <div className="space-y-2">
-              <div className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center text-emerald-600">
-                <Calculator className="h-4 w-4" />
+              <div className="h-9 w-9 rounded-lg border border-zinc-200 dark:border-white/[0.1] bg-zinc-50 dark:bg-[#090d12] flex items-center justify-center text-emerald-500">
+                <Icon className="h-4 w-4" />
               </div>
-              <h2 className="text-base font-semibold pt-1">{calc.title}</h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">{calc.description}</p>
+              <h2 className="text-sm font-semibold pt-1">{calc.shortTitle}</h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed line-clamp-3">{calc.description}</p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => navigate(`/tools/${calc.slug}`)}>
-              Launch {calc.shortTitle}
+              Launch
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       <SavePlanCta />

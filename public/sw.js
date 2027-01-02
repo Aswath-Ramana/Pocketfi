@@ -10,7 +10,7 @@ const PRECACHE_ASSETS = [
 ];
 
 const NEVER_CACHE_PREFIXES = [
-  '/api/v1/auth',
+  '/api/v1/',
   '/api/mcp',
 ];
 

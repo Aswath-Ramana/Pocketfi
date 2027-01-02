@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Edit3, FileUp, MessageSquareText, Plus, Search, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Edit3, FileUp, MessageSquareText, Plus, Search, Trash2 } from 'lucide-react';
 import { usePocketFi } from '../store/PocketFiContext';
 import { LedgerTab, Transaction } from '../types';
 import {
@@ -79,14 +79,26 @@ function makeSubKey(category: string, subCategory: string): string {
 export function LedgerPage() {
   const {
     state,
+    route,
     dataViewMode,
     setDataViewMode,
     navigate,
     deleteTransaction,
+    reviewedTxIds,
+    toggleTransactionReviewed,
+    markTransactionsReviewed,
     pushToast,
   } = usePocketFi();
 
-  const [tab, setTab] = useState<LedgerTab>('all');
+  const [tab, setTab] = useState<LedgerTab>(() =>
+    route.hash === 'needs_review' ? 'needs_review' : route.hash === 'recurring' ? 'recurring' : route.hash === 'charts' ? 'charts' : 'all'
+  );
+
+  React.useEffect(() => {
+    if (route.hash === 'needs_review' || route.hash === 'recurring' || route.hash === 'charts') {
+      setTab(route.hash);
+    }
+  }, [route.hash]);
   const [search, setSearch] = useState('');
   const [period, setPeriod] = useState('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -142,6 +154,8 @@ export function LedgerPage() {
     return state.transactions.filter((t) => {
       if (tab === 'income' && t.type !== 'income') return false;
       if (tab === 'expense' && t.type !== 'expense') return false;
+      if (tab === 'needs_review' && reviewedTxIds.has(t.id)) return false;
+      if (tab === 'recurring' && !t.recurringId) return false;
       if (tab === 'transfer' && t.type !== 'transfer') return false;
       if (period !== 'ALL' && getMonthKey(t.date) !== period) return false;
       if (categoryFilter !== 'ALL' && t.category !== categoryFilter) return false;
@@ -153,7 +167,12 @@ export function LedgerPage() {
       }
       return true;
     });
-  }, [state.transactions, tab, period, categoryFilter, subCategoryFilter, accountFilter, search, accountMap]);
+  }, [state.transactions, tab, period, categoryFilter, subCategoryFilter, accountFilter, search, accountMap, reviewedTxIds]);
+
+  const unreviewedTotalCount = useMemo(
+    () => state.transactions.filter((t) => !reviewedTxIds.has(t.id)).length,
+    [state.transactions, reviewedTxIds]
+  );
 
   const summary = useMemo(() => {
     const inc = filtered.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
@@ -256,6 +275,8 @@ export function LedgerPage() {
         <SegmentedTabs<LedgerTab>
           tabs={[
             { value: 'all', label: 'All' },
+            { value: 'needs_review', label: 'Needs Review', count: unreviewedTotalCount > 0 ? unreviewedTotalCount : undefined },
+            { value: 'recurring', label: 'Recurring' },
             { value: 'income', label: 'Income' },
             { value: 'expense', label: 'Expense' },
             { value: 'transfer', label: 'Transfer' },
@@ -266,6 +287,19 @@ export function LedgerPage() {
         />
 
         <div className="flex flex-wrap items-center gap-2">
+          {tab === 'needs_review' && filtered.length > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                markTransactionsReviewed(filtered.map((t) => t.id));
+                pushToast('All visible marked reviewed', `${filtered.length} transactions triaged.`, 'success');
+              }}
+            >
+              <Check className="h-3.5 w-3.5" />
+              Mark all visible reviewed
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={() => setSmsOpen(true)}>
             <MessageSquareText className="h-3.5 w-3.5" />
             SMS Parser
@@ -286,7 +320,9 @@ export function LedgerPage() {
         <div className="relative">
           <Search className="h-3.5 w-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
-            placeholder="Search merchant, notes..."
+            data-pf-search="ledger"
+            type="search"
+            placeholder="Search merchant, notes... ( / )"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8"
@@ -871,8 +907,9 @@ export function LedgerPage() {
                   {/* Desktop Table */}
                   <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-xs text-zinc-500 dark:text-zinc-400">
+                      <thead className="border-b border-zinc-200 dark:border-white/[0.07] bg-zinc-50 dark:bg-[#090d12]/60 text-xs text-zinc-500 dark:text-zinc-400">
                         <tr>
+                          <th className="text-center font-medium px-3 py-2.5 w-10" aria-label="Reviewed" />
                           <th className="text-left font-medium px-4 py-2.5">Date</th>
                           <th className="text-left font-medium px-4 py-2.5">Merchant</th>
                           <th className="text-left font-medium px-4 py-2.5">Category</th>
@@ -886,12 +923,28 @@ export function LedgerPage() {
                       <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                         {filtered.slice(0, 60).map((t) => {
                           const signed = t.type === 'expense' ? -t.amount : t.amount;
+                          const isReviewed = reviewedTxIds.has(t.id);
                           return (
                             <tr
                               key={t.id}
-                              className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors"
+                              className="hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors"
                             >
-                              <td className="px-4 py-[var(--cell-py,0.75rem)] font-mono tabular-nums text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                              <td className="px-3 py-[var(--cell-py,0.75rem)] text-center">
+                                <button
+                                  type="button"
+                                  title={isReviewed ? 'Reviewed (click to undo)' : 'Mark reviewed'}
+                                  aria-label={isReviewed ? `Mark ${t.merchant} unreviewed` : `Mark ${t.merchant} reviewed`}
+                                  onClick={() => toggleTransactionReviewed(t.id)}
+                                  className={`h-5 w-5 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                                    isReviewed
+                                      ? 'bg-emerald-500 border-emerald-500 text-white'
+                                      : 'border-zinc-300 dark:border-zinc-600 text-transparent hover:border-emerald-500 hover:text-emerald-500'
+                                  }`}
+                                >
+                                  <Check className="h-3 w-3" />
+                                </button>
+                              </td>
+                              <td className="px-4 py-[var(--cell-py,0.75rem)] font-mono pf-num text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                                 {formatDateShort(t.date)}
                               </td>
                               <td className="px-4 py-[var(--cell-py,0.75rem)] min-w-0">

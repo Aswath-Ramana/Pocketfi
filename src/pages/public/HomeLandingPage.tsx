@@ -9,6 +9,7 @@ import {
   PRO_BILLING_OPTIONS,
 } from '../../website/publicPricing';
 import { ProductPreviewStage } from '../../components/public/ProductPreviewStage';
+import { ProductDemoShowcase } from '../../components/marketing/ProductDemoShowcase';
 import { ArthurShowcase } from '../../components/public/ArthurShowcase';
 import { CalculatorShowcase } from '../../components/public/CalculatorShowcase';
 import { Button } from '../../components/ui';
@@ -159,6 +160,9 @@ export function HomeLandingPage() {
           </div>
 
           <ProductPreviewStage />
+          <div className="pt-8">
+            <ProductDemoShowcase />
+          </div>
         </div>
       </section>
 
@@ -169,7 +173,7 @@ export function HomeLandingPage() {
             <div className="max-w-xl space-y-2.5">
               <p className="text-xs font-medium text-emerald-700">Core capabilities</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">
-                Five ways PocketFi holds your money.
+                Five ways PocketFi brings your money into focus.
               </h2>
               <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
                 Track cash flow, budget by sub-category, plan goals and FIRE, understand net worth, and learn with confidence.
